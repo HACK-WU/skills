@@ -264,7 +264,7 @@ pages[].code[].external      ──补齐──▶  site.externals 里同 id 的
 
 **图上要不要标**：主链路 1–3 个可以标，多了会糊——全部交给表格。真要表达"id 怎么流转、在哪分叉"，就补那张 `dataflow` 图（`figures[]` 的正当用法，不需要新机制）。
 
-> 口径同步：`framework/index.html` 的 `figsOf` / `resolveCode` / `externalOf` / `linksOf` 与 `scripts/atlas_io.py` 的 `figures_of` / `resolve_code` / `externals_of` / `links_of` 必须一致，改一处必须改另一处（否则出现"浏览器能看、导出坏"）。
+> 口径同步：维护 skill 本身时，`framework/index.html` 的 `figsOf` / `resolveCode` / `externalOf` / `linksOf` 与 `scripts/atlas_io.py` 的 `figures_of` / `resolve_code` / `externals_of` / `links_of` 必须一致，改一处必须改另一处（否则出现"浏览器能看、导出坏"）。生成图集的流程里不碰框架，见 SKILL.md「框架只读」。
 
 ## 二·五、目录树模式（与单文件等价）
 
@@ -316,21 +316,37 @@ atlas/
 
 ## 三、交互规范
 
-三条硬约束来自实测缺陷，**不得放宽**：
+三条硬约束来自实测缺陷，**不得放宽**。它们都已实现在 `framework/index.html` 里，**该文件只读——发现行为不符先核对本文口径，改文档不改壳**（见 SKILL.md「框架只读」）：
 
-### 3.1 只有挂了片段的节点可点
+### 3.1 所有节点可点，按有无代码分标记
 
-- 装配时由 `build_atlas.py` 只给命中的节点加 `data-coded="1"`
-- 壳模板的 `cursor:pointer` / hover 光晕 / 焦点环全部挂在 `[data-coded]` 上
-- 概念节点保持默认光标，点击无反应（实测：`overview/llm` 点击后面板不打开）
+- 前端按 `pages[].code[]` 运行时打标，不在 SVG 里标：有片段的 `data-coded`；无片段的 `data-bare`；外部服务另加 `data-external`（可与 `data-bare` 同时存在）
+- `cursor:pointer` 对 `[data-node-id]` 全开（挂载图源时注入 `[data-node-id]{cursor:pointer}`）；hover 光晕按状态给不同颜色：`data-coded` 为绿色投影，`data-bare` / `data-external` 为中性色投影
+- 概念节点点击同样开抽屉，内容是"该节点无直接源码 + 相关文件 + 如何补配置"
 
-> 经验修正：第一版曾要求"没代码的节点不可点"，实测后改为**所有节点可点**——读者的预期是"点一下总该有反馈"，死节点反而更像 bug。折中做法是：有代码的给代码块，没代码的给"该节点无直接源码 + 相关文件 + 如何补配置"，并用 `data-coded` / `data-bare` 区分视觉强度。
+> 经验修正：第一版要求"没代码的节点不可点"，实测后改为**所有节点可点**——读者的预期是"点一下总该有反馈"，死节点反而更像 bug。
 
-### 3.2 抽屉只由三种操作关闭
+### 3.2 抽屉由四种操作关闭
 
-`×` / `ESC` / 切换视图。**不注册 document 级点击关闭**。
+`×` / `ESC` / 切换视图 / **点面板以外的任意处**（图空白、侧栏、正文都算）。
 
-> 实测反例：demo 在 `document` 上监听 click，点图空白即收起（`codepanel` 从 on 变空）。用户正对照代码看图，手一抖就关掉，还得重新找到节点。
+框架 `framework/index.html` 里的实现形如（要点是"面板内部不算外面"）：
+
+```js
+document.addEventListener('click', ev => {
+  const panel = $('#panel');
+  if(!panel || !panel.classList.contains('on')) return;
+  if(ev.composedPath().includes(panel)) return;   // 面板内部不算"外面"
+  closeCode();
+});
+```
+
+- 节点点击自带 `ev.stopPropagation()`，所以点节点是**切换**不是**关闭**
+- 用 `composedPath()` 而不是 `panel.contains(ev.target)`：图源挂在 Shadow DOM 里，`ev.target` 会被重定向到宿主，`contains` 判断不可靠
+- **面板内部（代码区、滚动条、选词、行号）点击必须不关闭**——那是在对照阅读
+
+> **这条曾被照着改坏过，别再改**：早期文档写的是"只由三种操作关闭 / 不注册 document 级点击关闭"，与核心原则 6 冲突。照这段字面改，就会把监听删掉，结果是点图空白、侧栏、正文都没反应，用户只能拿 `×`/`ESC` 关，观感等同于壳坏了。
+> 判据一句话：**"点面板外会关"是设计，"点面板内也关"才是缺陷**。框架文件不改，改的是配置与图源。
 
 ### 3.3 窄屏走底部抽屉
 
@@ -452,13 +468,17 @@ atlas/
 └─ 375  → 卡片单列；抽屉不遮图
 交互（五类）
 ├─ 点有代码节点 → 抽屉开，路径/commit/why/行号对
-├─ 点概念节点   → 无 pointer、无面板
+├─ 点概念节点   → 抽屉开，给"无直接源码 + 相关文件"
 ├─ ESC          → 关闭
 ├─ ×            → 关闭
-└─ 点图空白     → **不关闭**
-回归（demo 三缺陷）
-├─ 不是所有节点都可点
-├─ 点空白不误关
+└─ 点面板外     → **关闭**（图空白 / 侧栏 / 正文三处都要试）
+补充（易漏）
+├─ 点面板内部   → **不关闭**（代码区、选词、滚动、行号）
+└─ 点另一节点   → 直接切换内容，不出现"关了再开"
+回归（四条不得回退）
+├─ 全节点可点（无死节点）
+├─ 点面板外能关
+├─ 点面板内部不误关
 └─ 窄屏抽屉不遮挡图体
 ```
 
@@ -502,5 +522,5 @@ python3 <project-atlas skill 目录>/scripts/check_atlas.py .
 - ❌ **概念节点硬编行号凑覆盖率**：读者点开看到无关代码，比空着更糟
 - ❌ **为省体积删 `points`**：体积大头是 SVG 不是文案，删解读等于把图退化成"看不懂的方框"
 - ❌ **在 900px 视口下调抽屉宽度到 50% 继续用**：图被压掉的损失大于面板舒适度收益
-- ❌ **改生成物**：导出的 HTML 下次重建即覆盖；要改就改 `atlas.config.json` / 图源 / 框架文件
+- ❌ **改生成物**：导出的 HTML 下次重建即覆盖；要改就改 `atlas.config.json` / 图源（框架文件只读，不在此列）
 - ❌ **为加一页去改脚本**：可点态与页面渲染都由配置驱动，改脚本说明钩子设计错了
