@@ -198,7 +198,7 @@ flowchart TD
 | **[request-guard](./skills/request-guard/SKILL.md)** | 在用户突然提出修改请求时快速检查合理性，防止被突发奇想带着跑 | "改一下"、"改成"、"优化一下" |
 | **[implementation-report](./skills/implementation-report/SKILL.md)** | 需求完成后生成实现总结报告，记录最终实现效果和偏差 | "生成实现报告"、"记录完成情况" |
 | **[dependency-docs](./skills/dependency-docs/SKILL.md)** | 设计前识别并整理第三方依赖文档，每个依赖独立成文，≥2 个时 task-dispatch 并行收集 | "整理第三方依赖"、"收集 API 文档" |
-| **[code-survey](./skills/code-survey/SKILL.md)** | 设计前对代码库按需调研 13 个维度，ki 优先，≥2 个维度时 task-dispatch 并行搜索 | "代码调研"、"了解现有代码" |
+| **[code-survey](./skills/code-survey/SKILL.md)** | 设计前对代码库按需调研 13 个维度，ki 优先，≥2 个维度时 task-dispatch 并行搜索；**复杂需求强制调研并落盘**（设计前置硬门，不以"上下文成熟 / 用户熟悉代码"豁免；判定口径单源于该 skill） | "代码调研"、"了解现有代码" |
 | **[design-to-code](./skills/design-to-code/SKILL.md)** | 从设计文档生成代码骨架+契约级注释，同批顺序无关时 task-dispatch 并行加速；**前端页面骨架（壳）分支**：按归档 demo 铺生产栈静态页面（结构 + 样式 + 数据接入点），只等接口契约定稿、不等后端实现，可与后端骨架并行 | "生成代码骨架"、"搭骨架"、"铺前端壳" |
 | **[code-implement](./skills/code-implement/SKILL.md)** | 系统化地从骨架填充实现，参考 code-survey + dependency-docs，分批编码 + 契约验证；含**并行窗口模式**（只填实现体、契约只读、越界即停）；**前端壳只填「数据接入点」**，不重排结构 / 不重调样式 | "编码实施"、"填充骨架"、"实现代码" |
 | **[delivery-slicing](./skills/delivery-slicing/SKILL.md)** | **核验骨架 → 骨架预演（★ 骨架本身的验证机制：零上下文开工预演 / 三组测试期望值互补 / 数据走向预演 / 覆盖反向 / 独立核验方）→ 复核模块划分 → 打成 N 个可并行交付的砖头包**（目录互斥 + 契约快照 + 自包含可交接），并按依赖分级（接口级 / 数据级 / 实现级）划分批次。面向**跨对话窗 / 跨 IDE 手工并行** | "切成可并行的砖头"、"拆给多个对话窗并行做"、"交付切片" |
