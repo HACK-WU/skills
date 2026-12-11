@@ -32,6 +32,8 @@
 #   .\skill-install.ps1 install -Target C:\projects\app
 #   .\skill-install.ps1 install -Optional -Target C:\projects\app    # 只装可选技能
 #   .\skill-install.ps1 update [-Target ...] [-NameFilter names] [-Repo owner/repo]
+#   .\skill-install.ps1 update -PruneMissing [-Target ...] [-Repo owner/repo]
+#                                                      # 更新 + 清除上游已删除的 skill
 #   .\skill-install.ps1 remove code-review
 #   .\skill-install.ps1 prune [-Target ...] [-Yes]                   # 清理目标中外来的 skill
 #   .\skill-install.ps1 self-update                                  # 更新脚本自身
@@ -59,6 +61,8 @@ param(
     [switch]$Optional,
 
     [switch]$NoRecord,
+
+    [switch]$PruneMissing,
 
     [switch]$Yes,
 
@@ -95,7 +99,7 @@ $TargetsFile = Join-Path $ManageDir "targets.list"
 $DefaultTargetsFile = Join-Path $HomeDir ".skill-targets"
 
 # 脚本自身版本（自更新比较用）。格式固定为 YYYY-MM-DD[.N]：前缀定宽 → 序数比较即版本序
-$ScriptVersion = "2026-10-27.2"
+$ScriptVersion = "2026-12-11.1"
 # 自更新来源（要指向内网镜像就改这两行常量：主源 + 兜底镜像）
 $SelfUrlDefault = "https://raw.githubusercontent.com/HACK-WU/skills/master/scripts/skill-install.ps1"
 $SelfUrlMirror = "https://cdn.jsdelivr.net/gh/HACK-WU/skills@master/scripts/skill-install.ps1"
@@ -141,6 +145,8 @@ Skills 安装器 — 基于 npx skills 管理 AI Skills（脚本版本 $ScriptVe
                       全量 update/prune 不包含该目标，update -Target 也反查不到来源
                       （升级用相同命令重装，删除手动移除目标下的 skill 目录）
   -Yes                prune 时真正执行删除（不加则只预演列出）
+  -PruneMissing       仅 update：更新后清理上游仓库已删除的 skill（管理源 + lock + 所有目标；
+                      只删"内容未被修改"的，改过的会被 npx 保留并说明原因）；与 -NameFilter 互斥
   -Force              self-update 时允许降级 / 覆盖 git 工作树内的副本
 
 同步范围:
@@ -174,6 +180,8 @@ Skills 安装器 — 基于 npx skills 管理 AI Skills（脚本版本 $ScriptVe
   .\skill-install.ps1 install -Repo HACK-WU/skills -Optional -Target C:\projects\app  # 主技能+可选技能
   .\skill-install.ps1 update -Target C:\projects\app
   .\skill-install.ps1 update -NameFilter code-review -Repo HACK-WU/skills
+  .\skill-install.ps1 update -PruneMissing         # 更新并清掉上游已删除的 skill
+  .\skill-install.ps1 update -PruneMissing -Repo HACK-WU/skills -Target C:\app
   .\skill-install.ps1 remove code-review
   .\skill-install.ps1 prune                       # 预演：列出各目标中外来的 skill
   .\skill-install.ps1 prune -Target C:\app -Yes    # 执行清理指定目标
@@ -277,6 +285,16 @@ if ($NoRecord) {
     }
     if (-not ($Target -or $ConfigFile -or $TargetPath)) {
         Write-Err "-NoRecord 需要显式目标：用 -Target <path> / -ConfigFile <path> / 位置参数指定，避免把默认目标变成未记录状态"
+    }
+}
+
+if ($PruneMissing) {
+    if ($Action -ne "update") {
+        Write-Err "-PruneMissing 仅适用于 update（install/remove/prune/list/self-update 不支持）"
+    }
+    # 注意：此处 $NameList 尚未解析（它在「名称过滤解析」段才赋值），必须查原始参数 $NameFilter
+    if (@($NameFilter).Count -gt 0) {
+        Write-Err "-PruneMissing 不能与 -NameFilter 同时使用（按整仓库/lock 名单比对，不接受名称收窄）"
     }
 }
 
@@ -1025,6 +1043,78 @@ function Do-Install {
 }
 
 
+# 某仓库在 lock 中的 skill 名（仓库标识按 source 归一化匹配）
+function Get-LockRepoNames($repoSpec) {
+    if (-not (Test-Path $LockFile)) { return @() }
+    $env:LOCK_FILE = $LockFile
+    $env:REPO_SPEC = $repoSpec
+    $out = Invoke-NodeScript @'
+const fs=require('fs');
+let d;
+try{ d=JSON.parse(fs.readFileSync(process.env.LOCK_FILE,'utf8')); }catch(e){ process.exit(0); }
+function norm(s){
+  let v=String(s||'').trim();
+  if(!v) return null;
+  v=v.replace(/^[a-z][a-z0-9+.-]*:\/\//i,'').replace(/^git@/i,'');
+  v=v.replace(/^([^/]+):(?!\/)/,'$1/');
+  v=v.replace(/\/-\/tree\//,'/tree/');
+  let sub='';
+  const m=v.match(/\/tree\/([^/]+)(?:\/(.*))?$/);
+  if(m){ sub=m[2]||''; v=v.slice(0,m.index); }
+  v=v.replace(/\.git$/i,'').replace(/\/+$/,'');
+  return {repo:v.toLowerCase(),sub:sub.replace(/^\/+|\/+$/g,'').toLowerCase()};
+}
+function sameRepo(a,b){ return a===b||a.endsWith('/'+b)||b.endsWith('/'+a); }
+const x=norm(process.env.REPO_SPEC);
+if(!x) process.exit(0);
+const out=[];
+for(const[name,e]of Object.entries(d.skills||{})){
+  const src=norm((e||{}).source);
+  if(!src||!sameRepo(src.repo,x.repo)) continue;
+  if(x.sub && String((e||{}).skillPath||'').toLowerCase().indexOf(x.sub+'/')!==0) continue;
+  out.push(name);
+}
+out.sort().forEach(function(n){ console.log(n); });
+'@
+    Remove-Item Env:LOCK_FILE, Env:REPO_SPEC -ErrorAction SilentlyContinue
+    return @($out | Where-Object { $_ -ne "" })
+}
+
+# 某仓库在 lock 中的实际 source 字符串（传给 npx --source；取不到则回显入参）
+function Get-LockSourceFor($repoSpec) {
+    if (-not (Test-Path $LockFile)) { return $repoSpec }
+    $env:LOCK_FILE = $LockFile
+    $env:REPO_SPEC = $repoSpec
+    $out = Invoke-NodeScript @'
+const fs=require('fs');
+let d;
+try{ d=JSON.parse(fs.readFileSync(process.env.LOCK_FILE,'utf8')); }catch(e){ process.exit(0); }
+function norm(s){
+  let v=String(s||'').trim();
+  if(!v) return null;
+  v=v.replace(/^[a-z][a-z0-9+.-]*:\/\//i,'').replace(/^git@/i,'');
+  v=v.replace(/^([^/]+):(?!\/)/,'$1/');
+  v=v.replace(/\/-\/tree\//,'/tree/');
+  let sub='';
+  const m=v.match(/\/tree\/([^/]+)(?:\/(.*))?$/);
+  if(m){ sub=m[2]||''; v=v.slice(0,m.index); }
+  v=v.replace(/\.git$/i,'').replace(/\/+$/,'');
+  return {repo:v.toLowerCase(),sub:sub.replace(/^\/+|\/+$/g,'').toLowerCase()};
+}
+function sameRepo(a,b){ return a===b||a.endsWith('/'+b)||b.endsWith('/'+a); }
+const x=norm(process.env.REPO_SPEC);
+if(!x) process.exit(0);
+for(const e of Object.values(d.skills||{})){
+  const src=norm((e||{}).source);
+  if(src&&sameRepo(src.repo,x.repo)){ console.log((e||{}).source); break; }
+}
+'@
+    Remove-Item Env:LOCK_FILE, Env:REPO_SPEC -ErrorAction SilentlyContinue
+    $first = @($out | Where-Object { $_ -ne "" }) | Select-Object -First 1
+    if ($first) { return $first }
+    return $repoSpec
+}
+
 # ============================================================
 # 更新：重新拉取已安装 skill 的最新版本并同步到目标
 # ============================================================
@@ -1059,13 +1149,85 @@ try{
     Write-Host ""
 
     Write-Info "通过 npx skills 重新拉取最新版本..."
-    # 生成"按仓库分组"的 skill 清单：无 -NameFilter 时取管理源已安装的全部 skill，
-    # 有 -NameFilter 时只取指定 skill；随后对每个仓库用 --skill 精确更新，
-    # 避免 update 误把仓库全部 skill 全量重装进管理源。
-    $env:LOCK_FILE = $LockFile
-    $env:NAME_WANTED = if ($NameList.Count -gt 0) { ($NameList -join ' ') } else { "" }
-    $env:REPO_SCOPE = ($repos -join ' ')
-    $mapOutput = Invoke-NodeScript @'
+    $prunedNames = @()
+    $updatedAny = $false
+    if ($PruneMissing) {
+        # 旧集合快照：lock 中属于本次仓库的 skill
+        $oldAll = @()
+        $npxDeleted = @()
+        foreach ($r in $repos) { $oldAll += @(Get-LockRepoNames $r) }
+
+        Push-Location $ManageDir
+        try {
+            foreach ($r in $repos) {
+                $src = Get-LockSourceFor $r
+                Write-Info "  更新并清理上游: $src"
+                # npx 原生 update --prune：更新版本并移除上游已删除且内容未被修改的 skill，
+                # 同时清理管理源目录与 skills-lock.json（目标目录不归它管，下面单独删）
+                $npxArgs = @("skills", "update", "-p", "-y", "--prune", "--source", $src)
+                # 捕获输出：PS 5.1 下对原生命令做 stderr 重定向要局部降级，否则会抛 NativeCommandError
+                $prevEap = $ErrorActionPreference
+                $ErrorActionPreference = 'Continue'
+                $updLines = @()
+                $updCode = 0
+                try {
+                    $updLines = @(& npx @npxArgs 2>&1 | ForEach-Object { "$_" })
+                    $updCode = $LASTEXITCODE
+                } finally {
+                    $ErrorActionPreference = $prevEap
+                }
+                foreach ($ul in $updLines) { Write-Host $ul }
+                if ($updCode -ne 0) {
+                    # 回退必须仍然"只更新已装的"，不能退化成整仓库 add（那会顺带装进仓库新增的 skill）
+                    Write-Warn "  npx skills update --prune 不可用或失败（需 npx skills >= 1.10），本次回退为按 lock 名单更新: $src"
+                    $fbNames = @(Get-LockRepoNames $r)
+                    if ($fbNames.Count -gt 0) {
+                        $npxArgs = @("skills", "add", $r, "--agent", $Agent, "-y", "--skill") + $fbNames
+                        & npx @npxArgs
+                        if ($LASTEXITCODE -ne 0) { Write-Err "npx skills add 失败: $r" }
+                    } else {
+                        Write-Warn "  该仓库在 lock 中没有已安装的 skill，跳过回退更新: $r"
+                    }
+                } else {
+                    # npx 已判定"上游已删除"却拒绝删除的（内容被改/无法校验）：名字仍留在 lock，
+                    # 从警告块取出，目标侧一并清除；管理源与 lock 保持 npx 的决定，不越权强删
+                    $inDeleted = $false
+                    foreach ($ul in $updLines) {
+                        if ($ul -match 'appear to have been deleted upstream') { $inDeleted = $true; continue }
+                        if ($inDeleted) {
+                            if ($ul -match '^\s+\S') {
+                                $tok = ($ul -replace '^\s+[^\w\s]+\s*', '').Trim()
+                                if ($tok -match '^[A-Za-z0-9._-]+$') { $npxDeleted += $tok; continue }
+                            }
+                            if ($ul.Trim() -eq '') { $inDeleted = $false }
+                        }
+                    }
+                }
+                $updatedAny = $true
+            }
+        } finally {
+            Pop-Location
+        }
+
+        # 新集合；差集即上游已删除（npx 已成功 prune 的部分）
+        $newAll = @()
+        foreach ($r in $repos) { $newAll += @(Get-LockRepoNames $r) }
+        foreach ($n in $oldAll) {
+            if ($newAll -notcontains $n) { $prunedNames += $n }
+        }
+        foreach ($n in $npxDeleted) {
+            if ($prunedNames -notcontains $n) { $prunedNames += $n }
+        }
+        # 防御：名字只接受 [A-Za-z0-9._-]，避免把含路径/空白的字符串带进 Remove-Item
+        $prunedNames = @($prunedNames | Where-Object { $_ -match '^[A-Za-z0-9._-]+$' })
+    } else {
+        # 生成"按仓库分组"的 skill 清单：无 -NameFilter 时取管理源已安装的全部 skill，
+        # 有 -NameFilter 时只取指定 skill；随后对每个仓库用 --skill 精确更新，
+        # 避免 update 误把仓库全部 skill 全量重装进管理源。
+        $env:LOCK_FILE = $LockFile
+        $env:NAME_WANTED = if ($NameList.Count -gt 0) { ($NameList -join ' ') } else { "" }
+        $env:REPO_SCOPE = ($repos -join ' ')
+        $mapOutput = Invoke-NodeScript @'
 const fs=require('fs');
 const d=JSON.parse(fs.readFileSync(process.env.LOCK_FILE,'utf8'));
 const wanted=(process.env.NAME_WANTED||'').split(' ').filter(Boolean);
@@ -1082,28 +1244,28 @@ for(const s of Object.keys(out).sort()){
   console.log(s+'|'+out[s].sort().join(' '));
 }
 '@
-    Remove-Item Env:LOCK_FILE, Env:NAME_WANTED, Env:REPO_SCOPE -ErrorAction SilentlyContinue
+        Remove-Item Env:LOCK_FILE, Env:NAME_WANTED, Env:REPO_SCOPE -ErrorAction SilentlyContinue
 
-    Push-Location $ManageDir
-    try {
-        $updatedAny = $false
-        foreach ($line in $mapOutput) {
-            $parts = $line -split '\|', 2
-            if ($parts.Count -lt 2 -or -not $parts[0]) { continue }
-            $repoUrl = $parts[0]
-            $skillNames = $parts[1]
-            Write-Info "  更新源: $repoUrl → $skillNames"
-            $npxArgs = @("skills", "add", $repoUrl, "--agent", $Agent, "-y", "--skill") + ($skillNames -split ' ')
-            & npx @npxArgs
-            if ($LASTEXITCODE -ne 0) { Write-Err "npx skills add 失败: $repoUrl" }
-            $updatedAny = $true
+        Push-Location $ManageDir
+        try {
+            foreach ($line in $mapOutput) {
+                $parts = $line -split '\|', 2
+                if ($parts.Count -lt 2 -or -not $parts[0]) { continue }
+                $repoUrl = $parts[0]
+                $skillNames = $parts[1]
+                Write-Info "  更新源: $repoUrl → $skillNames"
+                $npxArgs = @("skills", "add", $repoUrl, "--agent", $Agent, "-y", "--skill") + ($skillNames -split ' ')
+                & npx @npxArgs
+                if ($LASTEXITCODE -ne 0) { Write-Err "npx skills add 失败: $repoUrl" }
+                $updatedAny = $true
+            }
+        } finally {
+            Pop-Location
         }
-        if (-not $updatedAny) {
-            if ($NameList.Count -gt 0) { Write-Warn "未在管理源中找到匹配的 skill：$($NameList -join ', ')" }
-            Write-Warn "管理源中没有可更新的 skill。"
-        }
-    } finally {
-        Pop-Location
+    }
+    if (-not $updatedAny) {
+        if ($NameList.Count -gt 0) { Write-Warn "未在管理源中找到匹配的 skill：$($NameList -join ', ')" }
+        Write-Warn "管理源中没有可更新的 skill。"
     }
 
     # 同步范围：
@@ -1142,6 +1304,51 @@ for(const s of Object.keys(out).sort()){
     } else {
         # 未指定目标，同步所有已记录目标（显式范围统一适用，否则按各目标记录）
         if ($explicitScope) { Sync-AllRecorded "1" } else { Sync-AllRecorded "0" }
+    }
+
+    Write-Host ""
+    # -PruneMissing：上游已删除的 skill 需从目标显式移除
+    # （npx --prune 只清管理源与 lock，目标目录不在它的管理路径内）
+    if ($prunedNames.Count -gt 0) {
+        $targetList = @()
+        if ($Target -or $ConfigFile -or $TargetPath) {
+            $targetList = @($script:TargetDirs)
+        } else {
+            $targetList = @(Get-RecordedTargets)
+        }
+
+        Write-Info "上游已删除的 skill（-PruneMissing）:"
+        foreach ($n in $prunedNames) { Write-Host "  [DEL] $n" }
+
+        $removedTargets = 0
+        foreach ($t in $targetList) {
+            if (-not (Test-Path $t)) { continue }
+            $dest = Target-Dest $t
+            $removedHere = $false
+            foreach ($n in $prunedNames) {
+                $p = Join-Path $dest $n
+                if (Test-Path $p) {
+                    Remove-Item -Path $p -Recurse -Force -ErrorAction SilentlyContinue
+                    $removedHere = $true
+                }
+            }
+            if ($removedHere) {
+                Write-Host "  [SYNC] 已从目标移除: $t"
+                $removedTargets++
+            }
+        }
+        Write-Info "共清理 $($prunedNames.Count) 个 skill，涉及 $removedTargets 个目标目录"
+        # npx 判定上游已删除、但因内容被修改/无法校验而保留在 lock 的：说明后续影响
+        $kept = @()
+        foreach ($n in $prunedNames) {
+            if ($newAll -contains $n) { $kept += $n }
+        }
+        if ($kept.Count -gt 0) {
+            Write-Warn "  以下 skill 被 npx 判定为上游已删除，但内容已修改或无法校验，npx 保留在管理源与 lock: $($kept -join ' ')"
+            Write-Warn "  本次仅从目标移除；需要彻底删除请执行: .\skill-install.ps1 remove $($kept -join ' ')"
+        }
+    } elseif ($PruneMissing) {
+        Write-Info "上游已删除的 skill：无（lock 与仓库一致）"
     }
 
     Write-Host ""

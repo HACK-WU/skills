@@ -33,6 +33,8 @@
 #   bash skill-install.sh install -t /path/to/target     # 安装（默认）
 #   bash skill-install.sh install -n <names> --no-record -t <path>  # 临时安装（隔离，不留记录）
 #   bash skill-install.sh update [-t ...] [-n names] [--repo ...]  # 更新并同步
+#   bash skill-install.sh update --prune-missing [-t ...] [--repo ...]
+#                                                         # 更新 + 清除上游已删除的 skill
 #   bash skill-install.sh remove <names>                  # 删除 + 同步
 #   bash skill-install.sh prune [-t ...] [-y]             # 清理目标中不属于其来源的 skill
 #   bash skill-install.sh self-update                     # 更新脚本自身
@@ -49,7 +51,7 @@ REPOS=()
 
 # 脚本自身版本（自更新比较用）。格式固定为 YYYY-MM-DD[.N]：
 # 前缀定宽 → 字典序即版本序（LC_ALL=C 下比较，见 version_gt）
-SCRIPT_VERSION="2026-10-27.1"
+SCRIPT_VERSION="2026-12-11.1"
 
 # 自更新来源（要指向内网镜像就改这两行常量：主源 + 兜底镜像）
 SELF_URL_DEFAULT="https://raw.githubusercontent.com/HACK-WU/skills/master/scripts/skill-install.sh"
@@ -89,6 +91,7 @@ POSITIONAL_TARGET=""
 REPOS_SPECIFIED=0
 PRUNE_APPLY=0
 NO_RECORD=0       # --no-record：临时安装（隔离目录，不碰共享管理源与记录）
+PRUNE_MISSING=0   # --prune-missing：update 时清掉上游仓库已删除的 skill
 ISOLATED_TMP=""   # --no-record 的隔离目录（全局：EXIT trap 执行时局部变量已失效）
 SELF_FORCE=0       # --force：self-update 时允许降级 / 覆盖 git 工作树内的副本
 
@@ -123,6 +126,8 @@ Skills 安装器 — 基于 npx skills 管理 AI Skills（脚本版本 ${SCRIPT_
                        不写入共享管理源的 skills/ 与 skills-lock.json、targets.list；
                        全量 update/prune 不包含该目标，update -t 也反查不到来源
                        （升级用相同命令重装，删除手动移除目标下的 skill 目录）
+  --prune-missing      仅 update：更新后清理上游仓库已删除的 skill（管理源 + lock + 所有目标；
+                       只删"内容未被修改"的，改过的会被 npx 保留并说明原因）；与 -n 互斥
   -y, --yes            prune 时真正执行删除（不加则只预演列出）
   --force              self-update 时允许降级 / 覆盖 git 工作树内的副本
   -h, --help           显示此帮助
@@ -160,6 +165,8 @@ Skills 安装器 — 基于 npx skills 管理 AI Skills（脚本版本 ${SCRIPT_
   bash skill-install.sh install --repo HACK-WU/skills --optional -t ~/app  # 主技能+可选技能
   bash skill-install.sh update -t ~/projects/app
   bash skill-install.sh update -n code-review --repo HACK-WU/skills
+  bash skill-install.sh update --prune-missing     # 更新并清掉上游已删除的 skill
+  bash skill-install.sh update --prune-missing --repo HACK-WU/skills -t ~/app
   bash skill-install.sh remove code-review
   bash skill-install.sh prune                      # 预演：列出各目标中外来的 skill
   bash skill-install.sh prune -t ~/app -y          # 执行清理指定目标
@@ -216,6 +223,7 @@ while [ $# -gt 0 ]; do
             ;;
         --file=*) CONFIG_FILE="${arg#*=}" ;;
         --no-record) NO_RECORD=1 ;;
+        --prune-missing) PRUNE_MISSING=1 ;;
         -y|--yes) PRUNE_APPLY=1 ;;
         --force) SELF_FORCE=1 ;;
         --version) echo "skill-install.sh $SCRIPT_VERSION"; exit 0 ;;
@@ -270,6 +278,12 @@ if [ "$NO_RECORD" = "1" ]; then
     if [ ${#TARGETS[@]} -eq 0 ] && [ -z "$CONFIG_FILE" ] && [ -z "$POSITIONAL_TARGET" ]; then
         error "--no-record 需要显式目标：用 -t <path> / --file <path> / 位置参数指定，避免把默认目标变成未记录状态"
     fi
+fi
+
+# --prune-missing：仅 update 支持，且与 -n 互斥
+if [ "$PRUNE_MISSING" = "1" ]; then
+    [ "$ACTION" = "update" ] || error "--prune-missing 仅适用于 update（install/remove/prune/list/self-update 不支持）"
+    [ -n "$NAME_FILTER" ] && error "--prune-missing 不能与 -n 同时使用（按整仓库/lock 名单比对，不接受名称收窄）"
 fi
 
 # 默认安装源：未指定 --repo 时使用 HACK-WU/skills
@@ -1036,6 +1050,71 @@ try{
 '
 }
 
+# 某仓库在 lock 中的 skill 名（每行一个；仓库标识按 source 归一化匹配）
+lock_repo_names() {
+    [ ! -f "$LOCK_FILE" ] && return 0
+    LOCK_FILE="$LOCK_FILE" REPO_SPEC="$1" node -e '
+const fs=require("fs");
+let d;
+try{ d=JSON.parse(fs.readFileSync(process.env.LOCK_FILE,"utf8")); }catch(e){ process.exit(0); }
+function norm(s){
+  let v=String(s||"").trim();
+  if(!v) return null;
+  v=v.replace(/^[a-z][a-z0-9+.-]*:\/\//i,"").replace(/^git@/i,"");
+  v=v.replace(/^([^/]+):(?!\/)/,"$1/");
+  v=v.replace(/\/-\/tree\//,"/tree/");
+  let sub="";
+  const m=v.match(/\/tree\/([^/]+)(?:\/(.*))?$/);
+  if(m){ sub=m[2]||""; v=v.slice(0,m.index); }
+  v=v.replace(/\.git$/i,"").replace(/\/+$/,"");
+  return {repo:v.toLowerCase(),sub:sub.replace(/^\/+|\/+$/g,"").toLowerCase()};
+}
+function sameRepo(a,b){ return a===b||a.endsWith("/"+b)||b.endsWith("/"+a); }
+const x=norm(process.env.REPO_SPEC);
+if(!x) process.exit(0);
+const out=[];
+for(const[name,e]of Object.entries(d.skills||{})){
+  const src=norm((e||{}).source);
+  if(!src||!sameRepo(src.repo,x.repo)) continue;
+  if(x.sub && String((e||{}).skillPath||"").toLowerCase().indexOf(x.sub+"/")!==0) continue;
+  out.push(name);
+}
+out.sort().forEach(function(n){ console.log(n); });
+'
+}
+
+# 某仓库在 lock 中的实际 source 字符串（传给 npx --source；取不到则回显入参）
+lock_source_for() {
+    local s=""
+    if [ -f "$LOCK_FILE" ]; then
+        s="$(LOCK_FILE="$LOCK_FILE" REPO_SPEC="$1" node -e '
+const fs=require("fs");
+let d;
+try{ d=JSON.parse(fs.readFileSync(process.env.LOCK_FILE,"utf8")); }catch(e){ process.exit(0); }
+function norm(s){
+  let v=String(s||"").trim();
+  if(!v) return null;
+  v=v.replace(/^[a-z][a-z0-9+.-]*:\/\//i,"").replace(/^git@/i,"");
+  v=v.replace(/^([^/]+):(?!\/)/,"$1/");
+  v=v.replace(/\/-\/tree\//,"/tree/");
+  let sub="";
+  const m=v.match(/\/tree\/([^/]+)(?:\/(.*))?$/);
+  if(m){ sub=m[2]||""; v=v.slice(0,m.index); }
+  v=v.replace(/\.git$/i,"").replace(/\/+$/,"");
+  return {repo:v.toLowerCase(),sub:sub.replace(/^\/+|\/+$/g,"").toLowerCase()};
+}
+function sameRepo(a,b){ return a===b||a.endsWith("/"+b)||b.endsWith("/"+a); }
+const x=norm(process.env.REPO_SPEC);
+if(!x) process.exit(0);
+for(const e of Object.values(d.skills||{})){
+  const src=norm((e||{}).source);
+  if(src&&sameRepo(src.repo,x.repo)){ console.log((e||{}).source); break; }
+}
+' 2>/dev/null | head -1 || true)"
+    fi
+    if [ -n "$s" ]; then printf '%s' "$s"; else printf '%s' "$1"; fi
+}
+
 # ============================================================
 # 更新：重新拉取已安装 skill 的最新版本并同步到目标
 # ============================================================
@@ -1073,16 +1152,81 @@ do_update() {
     [ -n "$NAME_FILTER" ] && wanted="${NAME_FILTER//,/ }"
     local repo_scope="${repos[*]}"
 
+    local pruned_names=""   # --prune-missing：上游已删除、需从目标清除的名字
     info "通过 npx skills 重新拉取最新版本..."
     local updated_any=0
-    while IFS=$'\t' read -r repo skill_names; do
-        [ -z "$repo" ] && continue
-        info "  更新源: $repo → $skill_names"
-        local npx_args=(add "$repo" --agent "$AGENT" -y)
-        npx_args+=(--skill $skill_names)
-        (cd "$MANAGE_DIR" && npx skills "${npx_args[@]}") </dev/null || error "npx skills add 失败: $repo"
-        updated_any=1
-    done < <(LOCK_FILE="$LOCK_FILE" NAME_WANTED="$wanted" REPO_SCOPE="$repo_scope" node -e '
+    local name repo src old_all="" new_all=""
+    if [ "$PRUNE_MISSING" = "1" ]; then
+        # 旧集合：lock 中属于本次仓库的 skill（prune 前的快照）
+        for repo in "${repos[@]}"; do
+            old_all="$old_all $(lock_repo_names "$repo" | tr '\n' ' ')"
+        done
+        # npx 原生 update --prune：更新版本，并移除上游已删除且内容未被修改的 skill；
+        # 它同时清理管理源目录与 skills-lock.json（目标目录不归它管，下面单独删）
+        local prune_log=""
+        prune_log="$(mktemp "${TMPDIR:-/tmp}/skill-install.prune.XXXXXX" 2>/dev/null || echo "${TMPDIR:-/tmp}/skill-install.prune.$$")"
+        : > "$prune_log"
+        for repo in "${repos[@]}"; do
+            src="$(lock_source_for "$repo")"
+            info "  更新并清理上游: $src"
+            # 追加写入：多仓库时逐个累加，避免后一个仓库的日志覆盖前一个的删除警告
+            if ! (cd "$MANAGE_DIR" && npx skills update -p -y --prune --source "$src") </dev/null 2>&1 | tee -a "$prune_log"; then
+                # 回退必须仍然"只更新已装的"，不能退化成整仓库 add（那会顺带装进仓库新增的 skill）
+                warn "  npx skills update --prune 不可用或失败（需 npx skills >= 1.10），本次回退为按 lock 名单更新: $src"
+                local fallback_names
+                fallback_names="$(lock_repo_names "$repo" | tr '\n' ' ')"
+                if [ -n "${fallback_names// /}" ]; then
+                    (cd "$MANAGE_DIR" && npx skills add "$repo" --agent "$AGENT" -y --skill $fallback_names) </dev/null \
+                        || error "npx skills add 失败: $repo"
+                else
+                    warn "  该仓库在 lock 中没有已安装的 skill，跳过回退更新: $repo"
+                fi
+            fi
+            updated_any=1
+        done
+        # 新集合；差集即上游已删除（npx 已成功 prune 的部分）
+        for repo in "${repos[@]}"; do
+            new_all="$new_all $(lock_repo_names "$repo" | tr '\n' ' ')"
+        done
+        for name in $old_all; do
+            case " $new_all " in
+                *" $name "*) ;;
+                *) pruned_names="$pruned_names $name" ;;
+            esac
+        done
+        # npx 已判定"上游已删除"却拒绝删除的（内容被修改 / 无法校验）：名字仍留在 lock，
+        # 从它的警告块取出，目标侧一并清除；管理源与 lock 保持 npx 的决定，不越权强删
+        local npx_deleted=""
+        npx_deleted="$(awk '
+/appear to have been deleted upstream/ { flag=1; next }
+flag && /^[[:space:]]+[^[:alnum:][:space:]]/ { sub(/^[[:space:]]+[^[:alnum:][:space:]]+[[:space:]]*/,""); print; next }
+flag { flag=0 }
+' "$prune_log" 2>/dev/null | tr "\n" " ")"
+        for name in $npx_deleted; do
+            case " $pruned_names " in
+                *" $name "*) ;;
+                *) pruned_names="$pruned_names $name" ;;
+            esac
+        done
+        # 防御：名字只接受 [A-Za-z0-9._-]，避免把含路径/空白的字符串带进 rm -rf
+        local safe_names=""
+        for name in $pruned_names; do
+            case "$name" in
+                *[!A-Za-z0-9._-]*) warn "  忽略非法 skill 名（含路径或特殊字符）: $name" ;;
+                *) safe_names="$safe_names $name" ;;
+            esac
+        done
+        pruned_names="$safe_names"
+        rm -f "$prune_log" 2>/dev/null || true
+    else
+        while IFS=$'\t' read -r repo skill_names; do
+            [ -z "$repo" ] && continue
+            info "  更新源: $repo → $skill_names"
+            local npx_args=(add "$repo" --agent "$AGENT" -y)
+            npx_args+=(--skill $skill_names)
+            (cd "$MANAGE_DIR" && npx skills "${npx_args[@]}") </dev/null || error "npx skills add 失败: $repo"
+            updated_any=1
+        done < <(LOCK_FILE="$LOCK_FILE" NAME_WANTED="$wanted" REPO_SCOPE="$repo_scope" node -e '
 const fs=require("fs");
 const d=JSON.parse(fs.readFileSync(process.env.LOCK_FILE,"utf8"));
 const wanted=(process.env.NAME_WANTED||"").split(" ").filter(Boolean);
@@ -1099,6 +1243,7 @@ for(const s of Object.keys(out).sort()){
   console.log(s+"\t"+out[s].sort().join(" "));
 }
 ')
+    fi
     if [ "$updated_any" = "0" ]; then
         [ -n "$NAME_FILTER" ] && warn "未在管理源中找到匹配的 skill：${NAME_FILTER}（可能未安装）"
         warn "管理源中没有可更新的 skill。"
@@ -1139,6 +1284,58 @@ for(const s of Object.keys(out).sort()){
     else
         # 未指定 -t，同步所有已记录目标（显式范围统一适用，否则按各目标记录）
         sync_all_recorded "$explicit_scope"
+    fi
+
+    echo ""
+    # --prune-missing：上游已删除的 skill 需从目标显式移除
+    # （npx --prune 只清管理源与 lock，目标目录不在它的管理路径内）
+    if [ -n "${pruned_names// /}" ]; then
+        local target_list=()
+        if [ ${#TARGETS[@]} -gt 0 ]; then
+            target_list=("${TARGETS[@]}")
+        else
+            while IFS= read -r t; do
+                [ -n "$t" ] && target_list+=("$t")
+            done < <(get_recorded_targets)
+        fi
+
+        info "上游已删除的 skill（--prune-missing）:"
+        local cnt=0
+        for name in $pruned_names; do
+            echo "  [DEL] $name"
+            cnt=$((cnt + 1))
+        done
+
+        local removed_targets=0
+        for t in "${target_list[@]}"; do
+            [ -d "$t" ] || continue
+            local dest removed_here=0
+            dest="$(target_dest "$t")"
+            for name in $pruned_names; do
+                if [ -d "$dest/$name" ]; then
+                    rm -rf "${dest:?}/$name" 2>/dev/null || true
+                    removed_here=1
+                fi
+            done
+            if [ "$removed_here" = "1" ]; then
+                echo "  [SYNC] 已从目标移除: $t"
+                removed_targets=$((removed_targets + 1))
+            fi
+        done
+        info "共清理 $cnt 个 skill，涉及 $removed_targets 个目标目录"
+        # npx 判定上游已删除、但因内容被修改/无法校验而保留在 lock 的：说明后续影响
+        local kept=""
+        for name in $pruned_names; do
+            case " $new_all " in
+                *" $name "*) kept="$kept $name" ;;
+            esac
+        done
+        if [ -n "${kept// /}" ]; then
+            warn "  以下 skill 被 npx 判定为上游已删除，但内容已修改或无法校验，npx 保留在管理源与 lock:$kept"
+            warn "  本次仅从目标移除；需要彻底删除请执行: bash skill-install.sh remove$kept"
+        fi
+    elif [ "$PRUNE_MISSING" = "1" ]; then
+        info "上游已删除的 skill：无（lock 与仓库一致）"
     fi
 
     echo ""
