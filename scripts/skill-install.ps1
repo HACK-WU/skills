@@ -99,7 +99,7 @@ $TargetsFile = Join-Path $ManageDir "targets.list"
 $DefaultTargetsFile = Join-Path $HomeDir ".skill-targets"
 
 # 脚本自身版本（自更新比较用）。格式固定为 YYYY-MM-DD[.N]：前缀定宽 → 序数比较即版本序
-$ScriptVersion = "2026-12-11.1"
+$ScriptVersion = "2026-12-11.2"
 # 自更新来源（要指向内网镜像就改这两行常量：主源 + 兜底镜像）
 $SelfUrlDefault = "https://raw.githubusercontent.com/HACK-WU/skills/master/scripts/skill-install.ps1"
 $SelfUrlMirror = "https://cdn.jsdelivr.net/gh/HACK-WU/skills@master/scripts/skill-install.ps1"
@@ -1112,7 +1112,8 @@ for(const e of Object.values(d.skills||{})){
     Remove-Item Env:LOCK_FILE, Env:REPO_SPEC -ErrorAction SilentlyContinue
     $first = @($out | Where-Object { $_ -ne "" }) | Select-Object -First 1
     if ($first) { return $first }
-    return $repoSpec
+    # 未命中返回空：调用方据此判断"该仓库在 lock 里根本没装过"，而不是把入参丢给 npx
+    return ""
 }
 
 # ============================================================
@@ -1161,19 +1162,27 @@ try{
         try {
             foreach ($r in $repos) {
                 $src = Get-LockSourceFor $r
+                if (-not $src) {
+                    Write-Warn "  该仓库在 lock 中没有已安装的 skill，跳过上游清理: $r"
+                    continue
+                }
                 Write-Info "  更新并清理上游: $src"
                 # npx 原生 update --prune：更新版本并移除上游已删除且内容未被修改的 skill，
                 # 同时清理管理源目录与 skills-lock.json（目标目录不归它管，下面单独删）
                 $npxArgs = @("skills", "update", "-p", "-y", "--prune", "--source", $src)
                 # 捕获输出：PS 5.1 下对原生命令做 stderr 重定向要局部降级，否则会抛 NativeCommandError
                 $prevEap = $ErrorActionPreference
+                $prevEnc = [Console]::OutputEncoding
                 $ErrorActionPreference = 'Continue'
                 $updLines = @()
                 $updCode = 0
                 try {
-                    $updLines = @(& npx @npxArgs 2>&1 | ForEach-Object { "$_" })
+                    # npx 的 spinner 输出含 UTF-8 与 ANSI 转义，GBK 控制台会显示成乱码
+                    try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+                    $updLines = @(& npx @npxArgs 2>&1 | ForEach-Object { ("$_" -replace "\x1b\[[0-9;]*[A-Za-z]", '').TrimEnd() })
                     $updCode = $LASTEXITCODE
                 } finally {
+                    try { [Console]::OutputEncoding = $prevEnc } catch { }
                     $ErrorActionPreference = $prevEap
                 }
                 foreach ($ul in $updLines) { Write-Host $ul }

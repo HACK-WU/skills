@@ -51,7 +51,7 @@ REPOS=()
 
 # 脚本自身版本（自更新比较用）。格式固定为 YYYY-MM-DD[.N]：
 # 前缀定宽 → 字典序即版本序（LC_ALL=C 下比较，见 version_gt）
-SCRIPT_VERSION="2026-12-11.1"
+SCRIPT_VERSION="2026-12-11.2"
 
 # 自更新来源（要指向内网镜像就改这两行常量：主源 + 兜底镜像）
 SELF_URL_DEFAULT="https://raw.githubusercontent.com/HACK-WU/skills/master/scripts/skill-install.sh"
@@ -1112,7 +1112,8 @@ for(const e of Object.values(d.skills||{})){
 }
 ' 2>/dev/null | head -1 || true)"
     fi
-    if [ -n "$s" ]; then printf '%s' "$s"; else printf '%s' "$1"; fi
+    # 未命中返回空：调用方据此判断"该仓库在 lock 里根本没装过"，而不是把入参丢给 npx
+    printf '%s' "$s"
 }
 
 # ============================================================
@@ -1168,6 +1169,10 @@ do_update() {
         : > "$prune_log"
         for repo in "${repos[@]}"; do
             src="$(lock_source_for "$repo")"
+            if [ -z "$src" ]; then
+                warn "  该仓库在 lock 中没有已安装的 skill，跳过上游清理: $repo"
+                continue
+            fi
             info "  更新并清理上游: $src"
             # 追加写入：多仓库时逐个累加，避免后一个仓库的日志覆盖前一个的删除警告
             if ! (cd "$MANAGE_DIR" && npx skills update -p -y --prune --source "$src") </dev/null 2>&1 | tee -a "$prune_log"; then
