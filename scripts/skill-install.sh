@@ -51,7 +51,7 @@ REPOS=()
 
 # 脚本自身版本（自更新比较用）。格式固定为 YYYY-MM-DD[.N]：
 # 前缀定宽 → 字典序即版本序（LC_ALL=C 下比较，见 version_gt）
-SCRIPT_VERSION="2026-12-11.2"
+SCRIPT_VERSION="2026-12-11.3"
 
 # 自更新来源（要指向内网镜像就改这两行常量：主源 + 兜底镜像）
 SELF_URL_DEFAULT="https://raw.githubusercontent.com/HACK-WU/skills/master/scripts/skill-install.sh"
@@ -126,8 +126,8 @@ Skills 安装器 — 基于 npx skills 管理 AI Skills（脚本版本 ${SCRIPT_
                        不写入共享管理源的 skills/ 与 skills-lock.json、targets.list；
                        全量 update/prune 不包含该目标，update -t 也反查不到来源
                        （升级用相同命令重装，删除手动移除目标下的 skill 目录）
-  --prune-missing      仅 update：更新后清理上游仓库已删除的 skill（管理源 + lock + 所有目标；
-                       只删"内容未被修改"的，改过的会被 npx 保留并说明原因）；与 -n 互斥
+  --prune-missing      仅 update：按仓库现状对齐——安装上游新增的 skill，并清理上游已删除的
+                       （管理源 + lock + 所有目标；改过的会被 npx 保留并说明原因）；与 -n 互斥
   -y, --yes            prune 时真正执行删除（不加则只预演列出）
   --force              self-update 时允许降级 / 覆盖 git 工作树内的副本
   -h, --help           显示此帮助
@@ -1156,7 +1156,7 @@ do_update() {
     local pruned_names=""   # --prune-missing：上游已删除、需从目标清除的名字
     info "通过 npx skills 重新拉取最新版本..."
     local updated_any=0
-    local name repo src old_all="" new_all=""
+    local name repo src old_all="" new_all="" added_names=""
     if [ "$PRUNE_MISSING" = "1" ]; then
         # 旧集合：lock 中属于本次仓库的 skill（prune 前的快照）
         for repo in "${repos[@]}"; do
@@ -1175,9 +1175,10 @@ do_update() {
             fi
             info "  更新并清理上游: $src"
             # 追加写入：多仓库时逐个累加，避免后一个仓库的日志覆盖前一个的删除警告
-            if ! (cd "$MANAGE_DIR" && npx skills update -p -y --prune --source "$src") </dev/null 2>&1 | tee -a "$prune_log"; then
+            # --discover：同时装上仓库新增的 skill，让 update 真正对齐仓库现状（删 + 增）
+            if ! (cd "$MANAGE_DIR" && npx skills update -p -y --prune --discover --source "$src") </dev/null 2>&1 | tee -a "$prune_log"; then
                 # 回退必须仍然"只更新已装的"，不能退化成整仓库 add（那会顺带装进仓库新增的 skill）
-                warn "  npx skills update --prune 不可用或失败（需 npx skills >= 1.10），本次回退为按 lock 名单更新: $src"
+                warn "  npx skills update --prune 不可用或失败（需 npx skills >= 1.10），本次回退为按 lock 名单更新: $src（不会安装上游新增）"
                 local fallback_names
                 fallback_names="$(lock_repo_names "$repo" | tr '\n' ' ')"
                 if [ -n "${fallback_names// /}" ]; then
@@ -1197,6 +1198,13 @@ do_update() {
             case " $new_all " in
                 *" $name "*) ;;
                 *) pruned_names="$pruned_names $name" ;;
+            esac
+        done
+        # 上游新增：new - old（--discover 装上来的）
+        for name in $new_all; do
+            case " $old_all " in
+                *" $name "*) ;;
+                *) added_names="$added_names $name" ;;
             esac
         done
         # npx 已判定"上游已删除"却拒绝删除的（内容被修改 / 无法校验）：名字仍留在 lock，
@@ -1292,6 +1300,17 @@ for(const s of Object.keys(out).sort()){
     fi
 
     echo ""
+    # --prune-missing：上游新增的（--discover 装上来的）先说明
+    if [ "$PRUNE_MISSING" = "1" ] && [ -n "${added_names// /}" ]; then
+        info "上游新增的 skill（--prune-missing --discover）:"
+        local acnt=0
+        for name in $added_names; do
+            echo "  [ADD] $name"
+            acnt=$((acnt + 1))
+        done
+        info "共安装 $acnt 个新增 skill，已同步到目标"
+        echo ""
+    fi
     # --prune-missing：上游已删除的 skill 需从目标显式移除
     # （npx --prune 只清管理源与 lock，目标目录不在它的管理路径内）
     if [ -n "${pruned_names// /}" ]; then
@@ -1314,16 +1333,16 @@ for(const s of Object.keys(out).sort()){
         local removed_targets=0
         for t in "${target_list[@]}"; do
             [ -d "$t" ] || continue
-            local dest removed_here=0
+            local dest removed_list=""
             dest="$(target_dest "$t")"
             for name in $pruned_names; do
                 if [ -d "$dest/$name" ]; then
                     rm -rf "${dest:?}/$name" 2>/dev/null || true
-                    removed_here=1
+                    removed_list="$removed_list $name"
                 fi
             done
-            if [ "$removed_here" = "1" ]; then
-                echo "  [SYNC] 已从目标移除: $t"
+            if [ -n "$removed_list" ]; then
+                echo "  [SYNC] 已从目标移除: $t ←${removed_list}"
                 removed_targets=$((removed_targets + 1))
             fi
         done

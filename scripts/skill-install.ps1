@@ -99,7 +99,7 @@ $TargetsFile = Join-Path $ManageDir "targets.list"
 $DefaultTargetsFile = Join-Path $HomeDir ".skill-targets"
 
 # 脚本自身版本（自更新比较用）。格式固定为 YYYY-MM-DD[.N]：前缀定宽 → 序数比较即版本序
-$ScriptVersion = "2026-12-11.2"
+$ScriptVersion = "2026-12-11.3"
 # 自更新来源（要指向内网镜像就改这两行常量：主源 + 兜底镜像）
 $SelfUrlDefault = "https://raw.githubusercontent.com/HACK-WU/skills/master/scripts/skill-install.ps1"
 $SelfUrlMirror = "https://cdn.jsdelivr.net/gh/HACK-WU/skills@master/scripts/skill-install.ps1"
@@ -145,8 +145,8 @@ Skills 安装器 — 基于 npx skills 管理 AI Skills（脚本版本 $ScriptVe
                       全量 update/prune 不包含该目标，update -Target 也反查不到来源
                       （升级用相同命令重装，删除手动移除目标下的 skill 目录）
   -Yes                prune 时真正执行删除（不加则只预演列出）
-  -PruneMissing       仅 update：更新后清理上游仓库已删除的 skill（管理源 + lock + 所有目标；
-                      只删"内容未被修改"的，改过的会被 npx 保留并说明原因）；与 -NameFilter 互斥
+  -PruneMissing       仅 update：按仓库现状对齐——安装上游新增的 skill，并清理上游已删除的
+                      （管理源 + lock + 所有目标；改过的会被 npx 保留并说明原因）；与 -NameFilter 互斥
   -Force              self-update 时允许降级 / 覆盖 git 工作树内的副本
 
 同步范围:
@@ -1151,6 +1151,7 @@ try{
 
     Write-Info "通过 npx skills 重新拉取最新版本..."
     $prunedNames = @()
+    $addedNames = @()
     $updatedAny = $false
     if ($PruneMissing) {
         # 旧集合快照：lock 中属于本次仓库的 skill
@@ -1167,9 +1168,10 @@ try{
                     continue
                 }
                 Write-Info "  更新并清理上游: $src"
-                # npx 原生 update --prune：更新版本并移除上游已删除且内容未被修改的 skill，
-                # 同时清理管理源目录与 skills-lock.json（目标目录不归它管，下面单独删）
-                $npxArgs = @("skills", "update", "-p", "-y", "--prune", "--source", $src)
+                # npx 原生 update --prune --discover：更新版本、移除上游已删除且内容未被修改的 skill，
+                # 并装上仓库新增的 skill（让 update 真正对齐仓库现状：删 + 增）；
+                # 它同时清理管理源目录与 skills-lock.json（目标目录不归它管，下面单独删）
+                $npxArgs = @("skills", "update", "-p", "-y", "--prune", "--discover", "--source", $src)
                 # 捕获输出：PS 5.1 下对原生命令做 stderr 重定向要局部降级，否则会抛 NativeCommandError
                 $prevEap = $ErrorActionPreference
                 $prevEnc = [Console]::OutputEncoding
@@ -1188,7 +1190,7 @@ try{
                 foreach ($ul in $updLines) { Write-Host $ul }
                 if ($updCode -ne 0) {
                     # 回退必须仍然"只更新已装的"，不能退化成整仓库 add（那会顺带装进仓库新增的 skill）
-                    Write-Warn "  npx skills update --prune 不可用或失败（需 npx skills >= 1.10），本次回退为按 lock 名单更新: $src"
+                    Write-Warn "  npx skills update --prune 不可用或失败（需 npx skills >= 1.10），本次回退为按 lock 名单更新: $src（不会安装上游新增）"
                     $fbNames = @(Get-LockRepoNames $r)
                     if ($fbNames.Count -gt 0) {
                         $npxArgs = @("skills", "add", $r, "--agent", $Agent, "-y", "--skill") + $fbNames
@@ -1229,6 +1231,11 @@ try{
         }
         # 防御：名字只接受 [A-Za-z0-9._-]，避免把含路径/空白的字符串带进 Remove-Item
         $prunedNames = @($prunedNames | Where-Object { $_ -match '^[A-Za-z0-9._-]+$' })
+        # 上游新增（--discover 装上来的）
+        $addedNames = @()
+        foreach ($n in $newAll) {
+            if ($oldAll -notcontains $n) { $addedNames += $n }
+        }
     } else {
         # 生成"按仓库分组"的 skill 清单：无 -NameFilter 时取管理源已安装的全部 skill，
         # 有 -NameFilter 时只取指定 skill；随后对每个仓库用 --skill 精确更新，
@@ -1316,6 +1323,13 @@ for(const s of Object.keys(out).sort()){
     }
 
     Write-Host ""
+    # -PruneMissing：上游新增的（--discover 装上来的）先说明
+    if ($PruneMissing -and $addedNames.Count -gt 0) {
+        Write-Info "上游新增的 skill（-PruneMissing --discover）:"
+        foreach ($n in $addedNames) { Write-Host "  [ADD] $n" }
+        Write-Info "共安装 $($addedNames.Count) 个新增 skill，已同步到目标"
+        Write-Host ""
+    }
     # -PruneMissing：上游已删除的 skill 需从目标显式移除
     # （npx --prune 只清管理源与 lock，目标目录不在它的管理路径内）
     if ($prunedNames.Count -gt 0) {
@@ -1333,16 +1347,16 @@ for(const s of Object.keys(out).sort()){
         foreach ($t in $targetList) {
             if (-not (Test-Path $t)) { continue }
             $dest = Target-Dest $t
-            $removedHere = $false
+            $removedList = @()
             foreach ($n in $prunedNames) {
                 $p = Join-Path $dest $n
                 if (Test-Path $p) {
                     Remove-Item -Path $p -Recurse -Force -ErrorAction SilentlyContinue
-                    $removedHere = $true
+                    $removedList += $n
                 }
             }
-            if ($removedHere) {
-                Write-Host "  [SYNC] 已从目标移除: $t"
+            if ($removedList.Count -gt 0) {
+                Write-Host "  [SYNC] 已从目标移除: $t ← $($removedList -join ', ')"
                 $removedTargets++
             }
         }
