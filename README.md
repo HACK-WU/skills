@@ -4,7 +4,7 @@
 
 一套面向软件工程全流程的 AI Agent 技能集。从需求挖掘到技术设计，从代码评审到交互设计，覆盖"想清楚 → 设计好 → 写对代码"的完整链路。
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE) [![Skills](https://img.shields.io/badge/skills-67-4fc3f7)](./skills) [![Rules](https://img.shields.io/badge/rules-10-9575cd)](./rules) [![req CLI](https://img.shields.io/badge/req%20CLI-0.2.0--beta-81c784)](./scripts)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE) [![Skills](https://img.shields.io/badge/skills-68-4fc3f7)](./skills) [![Rules](https://img.shields.io/badge/rules-10-9575cd)](./rules) [![req CLI](https://img.shields.io/badge/req%20CLI-0.2.0--beta-81c784)](./scripts)
 
 </div>
 
@@ -220,6 +220,7 @@ flowchart TD
 | **[api-testing](./skills/api-testing/SKILL.md)** | 基于 httpflex-py 的 HTTP API 自主测试，自动解析接口描述、生成客户端、设计用例矩阵并断言 | "测试 API"、"自动化接口测试"、"验证接口" |
 | **[e2e-testing](./skills/e2e-testing/SKILL.md)** | 对真实运行系统执行端到端验证，按业务旅程编排多类型步骤，验证跨组件终态 | "端到端验证"、"真实链路测试"、"跑一遍完整流程" |
 | **[acceptance-verify](./skills/acceptance-verify/SKILL.md)** | 功能/模块级交付前验收：指标清单驱动逐条核验，三层证据（已有套件为基础 + 临时场景测试与 e2e 为重点），只判定不修改代码，产出锚定 commit 的验收报告并支持二次验收。**含「片级验收模式」**（被测对象为一个砖头包，由 `integration-merge` 阶段 0.5 调用；不起容器、不进 L3）。**默认模式低频，仅显式调用**（不参与自动技能匹配，须人工发起） | "验收这个功能"、"验收一下这个模块"、"复验"、"acceptance test"、"acceptance verify" |
+| **[online-verify](./skills/online-verify/SKILL.md)** | 上线前用**线上只读数据**验证改动依赖的前提是否成立：把改动拆成逐条可判定的验证项（存量兼容 / 新旧结果一致 / 异常分布 / 边界），生成只读执行包并复用 `debug` 的只读安全模型与 `check_readonly.py` 安检（`BLOCK` 不发；`debug` 未安装时降级只出离线验证项清单）；默认用户在自己已登录线上会话代执行并原样回传，按 marker → 环境/版本 → 结构 → 语义 → 完整性 → 前后一致 对账（不符判无效轮，连续 2 轮停）；逐条给 `✅ 通过 / ❌ 不通过 / ❌ 证据无效 / ⚪ 未验证` + 证据台账（`.verify/`）；只判定不改码、不写数据、不查根因（交 `debug`）、不做性能压测（交 `performance-analysis`） | "线上数据验证"、"只读验证改动"、"上线前查线上数据"、"本地测不了验线上" |
 | **[frontend-walkthrough](./skills/frontend-walkthrough/SKILL.md)** | 对已有前端页面做**真实操作走查 + 隐藏缺陷推演**：A/B/C 取证档位自适应（浏览器实操 / 用户提供画面 / 纯静态）并如实降级声明；先读代码穷举入口与八态状态矩阵（白盒规划），再用两条腿挖隐藏缺陷——**A 腿「异步态 × 动作」矩阵**（接口未返回/失败/乱序时继续操作、重复提交、竞态覆盖、状态串台）+ **B 腿十类缺陷族**（状态一致性 / 生命周期副作用 / 表单输入 / 边界计算展示 / 权限安全 / 路由导航 / 集成发版白屏 / 环境兼容 / 错误兜底），每条假设回实操定向复现（时序类推演 🟡、复现才 🟢，写法缺失类代码即 🟢）；**支持定向模式**——接手 `code-review` 交接单，只走改动面 + 一步下游，按改动性质裁维度（纯交互逻辑跳过布局样式，裁掉的维度必须写理由）；**走查前先出「功能回归清单」**（改动 → 受影响功能：调用方/数据消费方/共享能力/页面入口，≤12 项、用户语言），走完逐项闭环（✅ 须附证据 / ❌ 转发现 / ⚠️ 写原因，留空即未完成）；加载性能做到体检级（深入交 `performance-analysis`），五类发现合并为一张带证据清单，按用户视角 + PM 视角（Kano/价值×成本）排序；有 `ui-tools/design-reference/` 时以其为视觉基线（只读，漂移按有意偏离/实现误差/参考过时分类） | "前端走查"、"体验一下这个页面"、"点一遍看看"、"前端页面有什么问题"、"找出这个页面的隐藏 bug"、"接口慢或挂了会怎样"、"前端还有哪些常见坑"、"这次改动的前端部分验一下" |
 | **[strong-relation](./skills/strong-relation/SKILL.md)** | 识别并判定跨文件强关联关系（契约/业务耦合），写 ki 动作下沉到 ki-memories（§6 写入 + §7 落点） | "记录强关联"、"模块间强耦合"、"改A要连带改B" |
 | **ki-memories**（仓外 skill：`/root/knowledge-indexer/skills/ki-memories/SKILL.md`） | ki 记忆**唯一入口**（原 `ki-search-first` / `ki-memory-lookup` / `ki-memory-write` / `ki-search` 合并而来）：§2 `ki_recall` 主路径（不知读哪篇）、§4 `ki_search` 四步走兜底、§5 目录直查（强关联 / 决策记录 / 待生效变更）、§6 写入（默认只读，需授权、`ki_sync_relation` 系）、§7 七类记忆落点（专题记忆 / 接口信息 / 数据流 / 决策记录 / 错误库 / 关联关系 / 待生效变更） | "查记忆"、"改A要连带改B吗"、"当初为什么这么定"、"写 ki 记忆"、"遇事不决 ki-memories" |
