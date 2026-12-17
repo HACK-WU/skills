@@ -25,7 +25,7 @@
 | **验证 / 测试** | 跑通判据，产出证据 | `acceptance-verify`、`e2e-testing`、`scenario-rehearsal` | 三层证据结构、happy/异常/边界路径、推演方法论 |
 | **沉淀 / 记录** | 写入持久资产 | `solution-capture`、`memory-creator`、`ki-memories` | 查重、格式硬约束、降级不阻塞 |
 | **教学 / 讲解** | 长内容、分阶段、重产物结构 | `topic-teach`、`module-teach` | 阶段化产物树、大块细则外置 `reference.md`、独立评审维度文件 |
-| **工具 / 索引** | 确定性操作 + 薄封装 | `web-index`、`gitnexus-index` | 确定性工作交给脚本、skill 只做薄封装、消费/建造双模式分离 |
+| **工具 / 索引** | 确定性操作 + 薄封装 | `web-index`、`gitnexus-index`、`worktree-workspace` | 确定性工作交给脚本、skill 只做薄封装、消费/建造双模式分离 |
 | **创建 / 元** | 指导创建某类资产 | `create-skill`、`create-rules`、`create-sub-agent` | 前置守门、AI 说明层、SSOT 指路 |
 | **需求 / 拆解** | 从输入推导输出清单 | `requirement-mining`、`work-breakdown`、`test-planner` | 「现状 → 预期」图示、checklist 驱动、落盘位置判断 |
 

@@ -4,7 +4,7 @@
 
 一套面向软件工程全流程的 AI Agent 技能集。从需求挖掘到技术设计，从代码评审到交互设计，覆盖"想清楚 → 设计好 → 写对代码"的完整链路。
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE) [![Skills](https://img.shields.io/badge/skills-69-4fc3f7)](./skills) [![Rules](https://img.shields.io/badge/rules-10-9575cd)](./rules) [![req CLI](https://img.shields.io/badge/req%20CLI-0.2.0--beta-81c784)](./scripts)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE) [![Skills](https://img.shields.io/badge/skills-68-4fc3f7)](./skills) [![Rules](https://img.shields.io/badge/rules-9-9575cd)](./rules) [![req CLI](https://img.shields.io/badge/req%20CLI-0.2.0--beta-81c784)](./scripts)
 
 </div>
 
@@ -176,7 +176,7 @@ flowchart TD
 <a id="skills-index"></a>
 ## 🧩 技能一览
 
-67 个技能按用途分为 4 类。每个技能触发方式见对应 SKILL.md 的 frontmatter description。
+68 个技能按用途分为 4 类。每个技能触发方式见对应 SKILL.md 的 frontmatter description。
 
 ### 需求与设计
 
@@ -188,12 +188,12 @@ flowchart TD
 | **[ui-designer](./skills/ui-designer/SKILL.md)** | 设计界面视觉方案（页面结构、布局栅格、组件状态、配色、字体、响应式），先出 **ASCII 布局图定稿（demo 前置闸门）**，可按场景加载外部风格工具库（taste-skill / anthropics/skills），并编写零构建可运行的 HTML demo；可复用项目级视觉参考库（`ui-tools/design-reference/`），优先用已有组件库 + 主题 token，按参考重实现而非复制；**demo 确认后归档到需求目录 `demo/ui/{slug}/` 并登记确认版本、转为实施期只读基线** | "设计这个界面"、"页面怎么布局"、"写个 HTML demo" |
 | **[work-breakdown](./skills/work-breakdown/SKILL.md)** | 将需求拆分为完全独立的垂直切片工作项，每个切片贯穿所有层 | "拆成独立任务"、"怎么并行开发" |
 | **[data-flow-model](./skills/data-flow-model/SKILL.md)** | 构建 ER 图和数据流图，支持并发/分布式/实时流/批处理等场景分析 | "画 ER 图"、"数据怎么流"、"设计数据模型" |
-| **[design-craft](./skills/design-craft/SKILL.md)** | 将需求描述转化为面向技术评审的设计文档，默认多文档结构；涉及页面样式 / 布局时**先出 ASCII 布局图并经用户确认**（阶段 2.4）才继续设计；需求较大时另走**阶段 5.5**（判定是否多窗口并行 → **模块划分** + **骨架设计** 11 项，含数据走向预演场景），作为 `delivery-slicing` 的骨架输入；**阶段 6** 产出实施计划（`IMPL_PLAN.md`：前置层 + 批次表，标出可并行片与串行原因） | "写设计文档"、"帮我设计"、"dd" |
+| **[design-craft](./skills/design-craft/SKILL.md)** | 将需求描述转化为面向技术评审的设计文档，默认多文档结构；按**停顿三档**（快速 / 标准 / 严谨）决定问用户几次，不再逐阶段强制确认；涉及页面样式 / 布局时**先出 ASCII 布局图并经用户确认**（阶段 2.4）；落盘后跑 `designgate.py` **机械门禁**并把**语义评审交接给编排层**（不再自带"评审→自动改文档→再审"3 轮循环）；需求较大时按阶段 5.5 / 6 交付**模块划分 + 11 项骨架清单 + 实施计划**（细则拆到 `DELIVERY_PLAN.md`） | "写设计文档"、"帮我设计"、"dd" |
 | **[negative-requirement](./skills/negative-requirement/SKILL.md)** | 从正向需求出发分析负向场景，设计程序的检测、恢复和引导策略 | "错误处理"、"异常场景"、"边界情况" |
 | **[api-design](./skills/api-design/SKILL.md)** | 基于设计文档生成详细的 API 设计文档，含完整接口契约和错误码定义 | "设计 API"、"接口设计"、"api design" |
 | **[frontend-api-guide](./skills/frontend-api-guide/SKILL.md)** | 将 API 设计转化为前端可直接编码的调用流程文档，含 UI 映射和错误处理速查 | "生成前端 API 文档"、"API 调用流程" |
 | **[demo-verify](./skills/demo-verify/SKILL.md)** | 针对设计中的风险点构建验证原型，确认可行后再投入开发（复杂需求自动触发） | "先做个 demo 验证"、"试试看" |
-| **[design-review](./skills/design-review/SKILL.md)** | 对设计文档进行结构化评审，产出分级问题清单；UI 设计文档可核对视觉参考库版本/偏离（只读） | "评审设计"、"review 设计文档" |
+| **[design-review](./skills/design-review/SKILL.md)** | 设计文档评审的**语义内核**：结构齐备 / 命名 / 签名交叉引用 / DAG 成环 / 链接可达等机械项交 `scripts/designgate.py`（基线运行时解析 `design-craft/SUB_TEMPLATE.md`，不再手工同步快照），LLM 只管信息密度、技术挑战、体验与跨文档一致性；分**被编排 / 独立**两种形态，不再自动改文档 | "评审设计"、"review 设计文档" |
 | **[scenario-rehearsal](./skills/scenario-rehearsal/SKILL.md)** | 模拟真实使用场景推演，支持设计文档（验证设计点可行性）、需求文档（验证需求完整性/一致性/验收可达）与 Skill（验证触发准确性等质量维度）三种模式 | "推演一下这个设计"、"推演一下这个需求"、"推演一下这个 skill" |
 | **[request-guard](./skills/request-guard/SKILL.md)** | 在用户突然提出修改请求时快速检查合理性，防止被突发奇想带着跑 | "改一下"、"改成"、"优化一下" |
 | **[implementation-report](./skills/implementation-report/SKILL.md)** | 需求完成后生成实现总结报告，记录最终实现效果和偏差 | "生成实现报告"、"记录完成情况" |
@@ -201,7 +201,7 @@ flowchart TD
 | **[code-survey](./skills/code-survey/SKILL.md)** | 设计前对代码库按需调研 13 个维度，ki 优先，≥2 个维度时 task-dispatch 并行搜索；**复杂需求强制调研并落盘**（设计前置硬门，不以"上下文成熟 / 用户熟悉代码"豁免；判定口径单源于该 skill） | "代码调研"、"了解现有代码" |
 | **[design-to-code](./skills/design-to-code/SKILL.md)** | 从设计文档生成代码骨架+契约级注释，同批顺序无关时 task-dispatch 并行加速；**前端页面骨架（壳）分支**：按归档 demo 铺生产栈静态页面（结构 + 样式 + 数据接入点），只等接口契约定稿、不等后端实现，可与后端骨架并行 | "生成代码骨架"、"搭骨架"、"铺前端壳" |
 | **[code-implement](./skills/code-implement/SKILL.md)** | 系统化地从骨架填充实现，参考 code-survey + dependency-docs，分批编码 + 契约验证；含**并行窗口模式**（只填实现体、契约只读、越界即停）；**前端壳只填「数据接入点」**，不重排结构 / 不重调样式 | "编码实施"、"填充骨架"、"实现代码" |
-| **[delivery-slicing](./skills/delivery-slicing/SKILL.md)** | **核验骨架 → 骨架预演（★ 骨架本身的验证机制：零上下文开工预演 / 三组测试期望值互补 / 数据走向预演 / 覆盖反向 / 独立核验方）→ 复核模块划分 → 打成 N 个可并行交付的砖头包**（目录互斥 + 契约快照 + 自包含可交接），并按依赖分级（接口级 / 数据级 / 实现级）划分批次。面向**跨对话窗 / 跨 IDE 手工并行** | "切成可并行的砖头"、"拆给多个对话窗并行做"、"交付切片" |
+| **[delivery-slicing](./skills/delivery-slicing/SKILL.md)** | 把交付拆成**目录互斥**的砖头包并定批次；**判据层（依赖分级 / mock 可行性 / 互斥 / 批次）串行与并行共用**，并行专属细则（骨架核验与预演、六件套、调度与环境隔离）拆到 `PARALLEL_PACKAGING.md` 按需加载；准入门=1 条硬门（独立工作副本）+ 4 条成本提示 | "切成可并行的砖头"、"拆给多个窗口并行做" |
 | **[integration-merge](./skills/integration-merge/SKILL.md)** | 把并行产出的 N 个砖头**合流成可交付版本**：前置校验 → **片级验收**（独立验收方逐片核验验收项，只判定不修改）→ 6 项机械拒收门（越界 / 契约未改 / 依赖方向 / mock 残留 / 契约基线 / **桩残留**）→ 按 DAG 分批合流（主干常绿）→ 装配验证（契约测试**对真实实现**重跑 + 挂载点测试）→ 语义验收（契约 10 项 + 数据守恒 + 负向场景 + 关键路径 e2e）→ 逐片回滚（含重做闭环） | "拼接"、"合并各窗口产出"、"集成合流" |
 | **[module-teach](./skills/module-teach/SKILL.md)** | 系统讲解代码，两类对象——**模块讲解**（能力大纲→代码 wiki→功能推演→数据流）与**变更讲解**（commit / PR / 任意 diff 范围：变更大纲→逐处解读→影响面→意图与权衡）。设正确性核对质量闸门与 course-reviewer 双视角评审，产出 Markdown 学习材料（Mermaid 内嵌 + 复杂图 SVG 独立文件） | "讲讲这个模块"、"学习代码"、"帮我搞懂这块代码"、"讲讲这个 commit/PR 做了什么"、"这个改动是什么意思" |
 | **[project-atlas](./skills/project-atlas/SKILL.md)** | 把项目的架构、核心链路、后台进程、配置与指定模块数据流，做成**配置驱动的可切换视图知识地图**：框架 `framework/index.html` 自带内置示例（双击即有效果页），放一份 `atlas.config.json` 即按配置渲染——**换 JSON 刷新即生效，不改一行代码**；图源由 `archify` 产出并导 SVG，节点可点开对应源码片段（脚本采集 + nav/pages/SVG/snippets 三方对齐校验）。**不画图**（图源交 `archify`），产物不入 git，需要分发时可导单文件 | "项目知识地图"、"架构图集"、"模块数据流"、"atlas" |
@@ -214,7 +214,7 @@ flowchart TD
 | **[ocr-review](./skills/ocr-review/SKILL.md)** | 面向复杂改动的 OCR 补充审查编排：复杂度门禁（非复杂停下告知，不产生 OCR 调用）；按规模分档设置 token 硬预算、`effort`、`max-tools` 并按需开启 `--analysis`；复用 `open-code-review` 执行，不使用 `--preview`；对 OCR 评论逐条 challenge 核验（确认/不确定/误报）后按 `code-review` 格式输出，附原始结果路径与用量 | "ocr review"、"OCR 复审"、"复杂改动 review" |
 | **[debug](./skills/debug/SKILL.md)** | 系统化排错，运行时证据驱动的复现→假设→验证→定位→**方案**闭环；**默认不改代码**，产出根因 + 可执行解决方案（五要素）+ 多 Bug 分批实施建议（独立 commit + 独立验证判据），仅用户明确要求或低风险自决时落地；本地无法复现的线上 Bug 支持人工代执行的只读取证、证据固定（`.debug/`）与可选排查报告，并提供只读自查脚本；方案可交 code-change-impact 评影响面 | "排查这个 bug"、"debug 一下"、"线上 Bug 本地复现不了"、"给我修复方案先别改" |
 | **[challenger](./skills/challenger/SKILL.md)** | 质疑者，对代码变更/设计文档/分析报告进行二次质疑，代码支持三种策略、设计文档与报告复用设计质疑策略 | "质疑这个修复"、"质疑这个设计"、"二次审查" |
-| **[auto-review](./skills/auto-review/SKILL.md)** | 按风险买证据的审查闭环：T0 机械门禁（`scripts/mdgate.py`，0 LLM）每次写入即跑；语义审查在交付边界触发，按「错误代价 × 可逆性」定档 T1–T3 —— 独立视角取代自我续轮、全绿结论才 challenger、收敛判据定停 | "审一下这次改动"、`--review-now` |
+| **[auto-review](./skills/auto-review/SKILL.md)** | 按风险买证据的审查闭环：T0 机械门禁（`scripts/mdgate.py`；设计文档另加 `design-review/scripts/designgate.py`，均 0 LLM）每次写入即跑；语义审查在交付边界触发，按「错误代价 × 可逆性」定档 T1–T3 —— 独立视角取代自我续轮、全绿结论才 challenger、收敛判据定停 | "审一下这次改动"、`--review-now` |
 | **[test-planner](./skills/test-planner/SKILL.md)** | 自动生成结构化测试计划，支持需求文档/设计文档/API 设计三种来源模式 | "生成测试计划"、"从设计生成测试"、"API 契约测试" |
 | **[code-change-impact](./skills/code-change-impact/SKILL.md)** | 代码修改影响分析（通用），双模式：**事前评估**（改码/设计之前划影响面 + **复用盘点** + 公共件**接入节点图**，防止重复造轮子与漏改接入方）与**事后分析**（改动已存在时判意图是否达成、牵连哪些调用方、回归风险与测试建议）；按改动性质分流五类策略（缺陷修复/行为等价优化/能力新增/契约变更/数据与状态变更） | "分析 bug 影响"、"这次改动会影响谁"、"评估修复风险"、"改之前先看影响"、"改了这里要连带改什么" |
 | **[performance-analysis](./skills/performance-analysis/SKILL.md)** | 接口/请求链路性能专项分析：盘点现有证据（火焰图/APM/压测/慢查询）与代码，八层定位瓶颈；支持**双样本差分**（一快一慢两份数据，先变量对齐再 Δ 分解），量化收益上限与推荐指数；性能不佳时输出两条路建议（技术优化 + 产品侧调整：**退让型**牺牲部分功能换性能 / **改进型**修原设计缺陷实现体验与性能双升，均交 product-manager 分析），产出带目录索引、只画「卡在哪」的图（含 **gantt 关键路径**）、**第四/五章用文字树**（调用链 / 改前改后）表达、决策路径与优化建议不画图、每条建议带**推荐指数与预期效果**的面向开发/产品的报告 + 验证计划 | "性能分析"、"为什么这么慢"、"接口 RT 高"、"性能优化"、"出份性能报告"、"容量评估"、"两份数据对比"、"优化前后对比" |
@@ -269,6 +269,7 @@ flowchart TD
 | **[index-lookup](./skills/index-lookup/SKILL.md)** | 代码索引（`.fe-index/`）的**统一查询入口**：按代码路径**自动判定该查前端页面索引还是后端模块索引**（登记表 `INDEX.md` 是唯一事实源，最长前缀匹配，不猜），输出 `kind`/`slug` + 新鲜度粗判 + provider 的 `--check` 校验命令 + 按 kind 的查询入口（前端 `apis/`、后端 `tables.md`）；无登记表/未命中/ git 不可用 → **明确降级**（grep），不阻塞。消费侧门面：**纯文档 skill（无脚本）**——读 `INDEX.md` → 路径最长前缀匹配 → 按类型查表；查询口径一律引用两个 provider，不复制 | "查索引"、"这段代码有索引吗"、"改这个要查哪个索引"、"index lookup" |
 | **[browser-evidence](./skills/browser-evidence/SKILL.md)** | 浏览器取证能力的**统一入口**：三步探测（判平台 → 试后端 → 选型声明），后端顺序 ego-browser（**仅 macOS / Windows**）→ agent-browser（全平台、零配置、自动复用已有 Chrome/Playwright 浏览器）→ Playwright（要脚本/CI/断言时）；统一截图与录屏产物契约（文件名 + `meta.json`）与 A/B1/B2/C 档位映射（对应 walkthrough A/B/C、PM L0–L3）；探测不到即降级（用户供图 → 纯静态），**绝不自行安装/升级/下载** | "能不能截图走查"、"用哪个浏览器跑"、"取证档位怎么定"、"browser evidence" |
 | **[gitnexus-index](./skills/gitnexus-index/SKILL.md)** | 管理 GitNexus 代码索引——创建（analyze 建索引）、增量更新（status 检测过期）、强制重建与修复（--force/--repair-fts/--embeddings） | "创建代码索引"、"更新代码索引"、"修复索引" |
+| **[worktree-workspace](./skills/worktree-workspace/SKILL.md)** | 主区正忙时接新需求的**隔离工作树**流程：`git worktree` 建独立副本 + 不入库物料接续（`AGENTS.md`/索引 symlink 只读接续、任务态目录树内新建、环境产物按 delivery-slicing 清单）+ 树根 `WORKTREE.md` 自述 + **工作区锚定纪律**（`git -C`/绝对路径/每次交付回显，防"以为改树实际改了主区"）+ 收口双侧体检（未提交/悬空 symlink/记忆未回流/分支未合流）→ 合流命令交用户执行（gpgsign 不代提交），体检通过才清理 | "另开一个树做"、"主区还在忙"、"工作树"、"隔离开发"、"并行开新需求" |
 
 ### 可选技能（依赖第三方）
 
