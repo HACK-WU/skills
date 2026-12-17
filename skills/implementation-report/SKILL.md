@@ -65,7 +65,7 @@ design-craft → 开发实现 → implementation-report
 
 设计文档：
   - design/DESIGN.md（主设计）
-  - design/S01_子需求_DESIGN.md
+  - design/<feature>_S01_<子需求名称>_DESIGN.md
 
 请确认数据是否完整，有无遗漏的提交或文档。
 ```

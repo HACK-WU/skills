@@ -118,5 +118,5 @@ provider:
 
 - 执行细则（取数要求 / 四维 / 策略叠加 / 风险分级 / 接入图格式）：`code-change-impact` skill（事前评估 / 事后分析双模式）
 - 代码事实基线：`code-survey`、`index-lookup`
-- 落点：`design-craft` 前置第 5 步与阶段 2.3、`design-review` 阶段 1.3/2.1、`code-implement` 阶段 0.5/5.5、`code-review` 维度 4、`auto-review`「影响面缺口」出口、`implementation-report` 阶段 3.5、`request-guard` 三维度、`plan-track` 护栏
+- 落点：`design-craft` 前置第 5 步与阶段 2.3、`design-review` 阶段 1/2.1（复用与接入图两条已归语义侧，脚本不判）、`code-implement` 阶段 0.5/5.5、`code-review` 维度 4、`auto-review`「影响面缺口」出口、`implementation-report` 阶段 3.5、`request-guard` 三维度、`plan-track` 护栏
 - 沉淀：`ki-memories` §6、`agents-memory` 规则、`expert-solution-workflow` 规则

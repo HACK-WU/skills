@@ -14,7 +14,7 @@ provider:
 
 | 层 | 何时 | 动作 |
 |----|------|------|
-| **T0 机械门禁** | 每次写入 / 修改下列文件之后，立即 | 跑 `{auto-review skill 目录}/scripts/mdgate.py`（`--changed` 或传文件路径；路径以本 skill 安装目录为基准，勿写死仓库相对路径）；error 当场修并重跑 |
+| **T0 机械门禁** | 每次写入 / 修改下列文件之后，立即 | 跑 `{auto-review skill 目录}/scripts/mdgate.py`（`--changed` 或传文件路径；路径以本 skill 安装目录为基准，勿写死仓库相对路径）；error 当场修并重跑。**设计文档目录另加一道** `{design-review skill 目录}/scripts/designgate.py`（检查项与 N/A 口径见 auto-review reference §0.1；脚本缺失时人工核对并声明"未执行"，不阻塞语义评审） |
 | **语义审查** | 交付边界取先到者（**判据见 auto-review §一**，本规则不复制） | `use_skill("auto-review")` → 定档 T1–T3 → 买证据 → 修复 → 复验 → 收口 |
 
 **适用文件类型**：`.md` `.mdc`、代码（`.py` `.sh` `.bash` `.ps1` `.js` `.ts` `.tsx` `.jsx` `.vue` `.css` `.c` `.cpp` `.h` `.java` `.go` `.rs`）、配置（`.toml` `.yaml` `.yml` `.json`）。

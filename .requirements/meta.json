@@ -101,9 +101,83 @@
       "role": "standalone",
       "parent_id": null,
       "child_ids": []
+    },
+    "tool/2026-12-17-设计类 skill 重设计：design": {
+      "id": "REQ-20261217-001",
+      "feature": "设计类 skill 重设计：design-craft / design-review / delivery-slicing",
+      "created": "2026-12-17 14:33:37",
+      "updated": "2026-12-17 15:20:39",
+      "status": "已完成",
+      "tags": [
+        "refactor",
+        "tool"
+      ],
+      "version": 4,
+      "depends_on": [],
+      "changelog": [
+        "初始创建",
+        "2026-12-17 14:36:49 v2: M1 需求定义完成：三 skill 重设计需求清单（10 条）+ 契约面与重复度调研落盘",
+        "2026-12-17 15:09:56 v3: B1-B4 实施完成：三 skill 分层重写 + designgate 门禁落地 + 真实历史文档回放",
+        "2026-12-17 15:20:39 v4: 第三轮全新上下文复审收口：修 3 条自造 🔴（脚本未落地声明、第 4 章锚点残留、reference 撞号）+ 8 条 🟡/⚪"
+      ],
+      "commits": [],
+      "branch": null,
+      "docs": [
+        {
+          "path": "requirement.md",
+          "type": "requirement"
+        },
+        {
+          "path": "reference/code-survey.md",
+          "type": "reference"
+        },
+        {
+          "path": "report.md",
+          "type": "report"
+        }
+      ],
+      "role": "standalone",
+      "parent_id": null,
+      "child_ids": []
+    },
+    "tool/2026-12-17-工作树隔离工作区与不入库物料接续": {
+      "id": "REQ-20261217-002",
+      "feature": "工作树隔离工作区与不入库物料接续",
+      "created": "2026-12-17 14:56:15",
+      "updated": "2026-12-17 16:35:13",
+      "status": "实施中",
+      "tags": [
+        "tool"
+      ],
+      "version": 6,
+      "depends_on": [],
+      "changelog": [
+        "初始创建",
+        "2026-12-17 14:58:16 v2: M1 需求报告落盘（含复杂需求 code-survey 产物）",
+        "2026-12-17 15:04:11 v3: Q1 拍板=分层 / Q2 裁决=范围收窄并已落 AGENTS.md 边界行 / Q3-Q4 采纳默认口径；A1 探针树已建待宿主验证",
+        "2026-12-17 15:18:35 v4: A1 实测通过（symlink 记忆 + WORKTREE.md 自述均得证）；主形态改定 A 档同会话切工作树，新增 PM-07 串写防护；Q1 分层与 A3 并发风险范围收窄至 B 档",
+        "2026-12-17 15:51:07 v5: 形态三次纠正后定稿（同会话切树，create_chat_session 出局）；skills/worktree-workspace/ 已实现并全链实测（plan/new/status/check/clean + 14 项单测全绿，tests 全量 299 通过）；README 注册面 4 处同步；探针树已用本 skill clean 回收。待用户提交后收口",
+        "2026-12-17 16:35:13 v6: auto-review T2 收口：独立视角+challenger 两轮共 2🔴9🟡，全部修复并补 7 项回归用例（21 用例、全量 306 通过、mdgate 全绿）；待用户提交后推进已完成"
+      ],
+      "commits": [],
+      "branch": null,
+      "docs": [
+        {
+          "path": "requirement.md",
+          "type": "requirement"
+        },
+        {
+          "path": "reference/code-survey.md",
+          "type": "reference"
+        }
+      ],
+      "role": "standalone",
+      "parent_id": null,
+      "child_ids": []
     }
   },
   "id_counters": {
-    "REQ-20261023": 1
+    "REQ-20261023": 1,
+    "REQ-20261217": 2
   }
 }

@@ -193,7 +193,7 @@ flowchart TD
 | **[api-design](./skills/api-design/SKILL.md)** | 基于设计文档生成详细的 API 设计文档，含完整接口契约和错误码定义 | "设计 API"、"接口设计"、"api design" |
 | **[frontend-api-guide](./skills/frontend-api-guide/SKILL.md)** | 将 API 设计转化为前端可直接编码的调用流程文档，含 UI 映射和错误处理速查 | "生成前端 API 文档"、"API 调用流程" |
 | **[demo-verify](./skills/demo-verify/SKILL.md)** | 针对设计中的风险点构建验证原型，确认可行后再投入开发（复杂需求自动触发） | "先做个 demo 验证"、"试试看" |
-| **[design-review](./skills/design-review/SKILL.md)** | 设计文档评审的**语义内核**：结构齐备 / 命名 / 签名交叉引用 / DAG 成环 / 链接可达等机械项交 `scripts/designgate.py`（基线运行时解析 `design-craft/SUB_TEMPLATE.md`，不再手工同步快照），LLM 只管信息密度、技术挑战、体验与跨文档一致性；分**被编排 / 独立**两种形态，不再自动改文档 | "评审设计"、"review 设计文档" |
+| **[design-review](./skills/design-review/SKILL.md)** | 设计文档评审的**语义内核**：结构齐备 / 命名 / 接口名交叉引用（存在性，不比对签名文本）/ DAG 成环 / 链接可达等机械项交 `scripts/designgate.py`（基线运行时解析 `design-craft/SUB_TEMPLATE.md`，不再手工同步快照），LLM 只管信息密度、技术挑战、体验与跨文档一致性；分**被编排 / 独立**两种形态，不再自动改文档 | "评审设计"、"review 设计文档" |
 | **[scenario-rehearsal](./skills/scenario-rehearsal/SKILL.md)** | 模拟真实使用场景推演，支持设计文档（验证设计点可行性）、需求文档（验证需求完整性/一致性/验收可达）与 Skill（验证触发准确性等质量维度）三种模式 | "推演一下这个设计"、"推演一下这个需求"、"推演一下这个 skill" |
 | **[request-guard](./skills/request-guard/SKILL.md)** | 在用户突然提出修改请求时快速检查合理性，防止被突发奇想带着跑 | "改一下"、"改成"、"优化一下" |
 | **[implementation-report](./skills/implementation-report/SKILL.md)** | 需求完成后生成实现总结报告，记录最终实现效果和偏差 | "生成实现报告"、"记录完成情况" |

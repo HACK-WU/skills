@@ -63,7 +63,7 @@ python3 {auto-review skill 目录}/scripts/mdgate.py path/to/a.md path/to/b.py
 git -c core.quotePath=false ls-files -z '*.md' | python3 {…}/mdgate.py --from-file -   # 批量（勿用 $() 展开）
 ```
 
-- **检查项与适用面**：以 [reference.md](reference.md) §0 为唯一来源，本文件不列。
+- **检查项与适用面**：以 [reference.md](reference.md) §0 为唯一来源，本文件不列。**设计文档目录另加一道 `designgate.py`**（检查项与 N/A 口径见 [reference.md](reference.md) §0.1，脚本路径 `{design-review skill 目录}/scripts/designgate.py`；仍不可用时按该节人工核对并声明"未执行"）。
 - **处置**：`error` 当场修完重跑到绿；`warning` 不阻塞（严格模式加 `--strict`）。
 - **退出码语义**：`0` 全绿 / `1` 有 error / **`2` 用法或环境错误（含"无可校验目标"、git 不可用）**。**`2` 不等于通过**——此时必须显式声明门禁未执行及原因，不得并入"已校验"。
 - **模板与示例块的出口**：文档里的模板、示意链接、示例表格会被链接 / 列数检查命中，用 `<!-- mdgate:ignore 链接存在性 -->`（作用于下一非空行；同行有正文则作用于本行）或 `<!-- mdgate:ignore-file 检查名 -->`（整文件）标注，检查名写 `all` 表示全部——**不要为了让门禁变绿而删掉示例，也不要整体关掉门禁**。
@@ -82,6 +82,8 @@ git -c core.quotePath=false ls-files -z '*.md' | python3 {…}/mdgate.py --from-
 | 配置文件 | `.toml` `.yaml` `.yml` `.json` | 通用审查 → [reference.md](reference.md) §3 |
 
 **`code-review` 调用口径**：传入本批文件 / diff + 改动意图 + 变更类型 + **本 skill 定的档位** + **交付累计档位**（见 §四"定档对象"），取其审查内核（`code-review` §四~§七）的审查与报告。`code-review` 收到编排调用即走**被编排形态**：不自行调 `challenger`、不建修复台账、不自行发起走查——这三项的**发起权**归本 skill §七 / §八（交接单内容仍由它产出的报告承载，见 `code-review` §八 注）。**档位判据只有本 skill §四 一处**，`code-review` 不复述、也不设第二套阈值（其"机械档"是**享受最浅走法的举证门槛**，口径以 `code-review` §二 第 2 条为准，本文件不复述其内容）。动态验证的落点与"能跑一条已有校验"的硬要求见 `code-review` §六与本文件 §五。不可用 → 降级 [reference.md](reference.md) §3 通用审查并声明。
+
+**`design-review` 调用口径**（设计文档走它时的同一套分层）：传入文档路径 / 目录 + 设计意图 + **本 skill 定的档位**，取其语义内核（信息密度、技术挑战、体验、跨文档一致性判定）。`design-review` 收到编排调用即走**被编排形态**：不自行发起 `challenger` 二次质疑与场景推演（发起权归本 skill §七）、不改文档（改前确认见 §八 第 1 条）。机械项（章节齐备 / 触发追加章、命名、接口名交叉引用（存在性，不比对签名文本）、一览图对应、DAG 环、链接可达，共七项）由 `designgate.py` 承担，属 §二 T0 层——**设计文档的 T0 跑 mdgate + designgate**，检查项与 N/A 口径登记在 [reference.md](reference.md) §0.1（**脚本已就位**：`{design-review skill 目录}/scripts/designgate.py`；仍不可用时按该节人工核对并声明"未执行"，**且不得因门禁未执行而跳过语义评审**）。定档判据、pass 预算与收敛判据仍在本文件 §四 / §五 / §九，`design-craft` 与 `design-review` 均不复述、不自带轮次循环（`design-craft` 旧版"评审→自动改文档→再审，最多 3 轮"已摘除，其终止条件漏判 `⚠️ 疑似阻断` 的后果见该文件阶段 5）。
 
 **可执行证据（代码类 T2+ 硬要求）**：T2 跑**已有**的静态可执行校验三件套（语法 / 编译类、`shellcheck`、目标测试子集），T3 额外按需构造**临时测试**验证可疑逻辑（分工见 `code-review` §六：落 `$TMPDIR`、工作树零写入、跑完即删、证据进报告）。收口写清"跑了什么、结果如何"；跑不了必须写原因并把结论标为「静态检查（未运行）」——**这是把「证据纪律」从声明变成出口校验**。
 
