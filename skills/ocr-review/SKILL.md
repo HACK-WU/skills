@@ -195,9 +195,9 @@ ocr review --audience agent --format json --output "$OUT" \
 
 阻塞项：`<QN>`（归属 🟥/🟧 且严重度 🔴）｜既有缺陷：N 项（不阻塞，见 §1.3）｜理由：`<一句话，回扣整体成功判据>`
 
-### 2.2 质量评分
+### 2.2 七维状态
 
-`N/A 未评`（本 skill 只承接 OCR 补充审查，不重跑 `code-review` 七维独立打分；需要正式评分请用 `code-review`）
+`N-A 未查（原因）`（本 skill 只承接 OCR 补充审查，不重跑 `code-review` 的七维状态判定；需要完整状态表请用 `code-review`。**状态表不打分、不评字母，也不写 `N/A`**）
 
 ### 2.3 需要你拍板
 
@@ -219,7 +219,7 @@ ocr review --audience agent --format json --output "$OUT" \
 | skill | 关系 |
 |---|---|
 | `open-code-review` | 提供 OCR CLI 调用、目标参数、PR 模式与失败排障约定；本 skill 覆盖其默认 `--analysis`、`--preview`、自动修复与报告步骤 |
-| `code-review` | 提供最终报告结构、`QN` 编号、归属/严重度/阻塞判定口径；本 skill 不替代其七维全量评审与评分 |
+| `code-review` | 提供最终报告结构、`QN` 编号、归属/严重度/阻塞判定口径；本 skill 不替代其七维全量评审与状态判定 |
 | `challenger` | 本 skill 的 challenge 是逐条核验 OCR 评论，不自动调用 `challenger` 做漏报扫描；二次质疑需用户另行发起 |
 | `auto-review` | 写入后的质量闭环（T0 机械门禁逐次跑、语义审查在交付边界按档买证据），与本 skill 不重复。**本 skill 的复杂度门禁只决定是否调用 OCR，不参与 auto-review 的 T1–T3 定档**（两套阈值各自单源，避免一份改动两个答案） |
 
@@ -232,5 +232,5 @@ ocr review --audience agent --format json --output "$OUT" \
 - ❌ 把源码阅读写成「已运行复现」
 - ❌ 误报仍留在最终问题清单，或不确定项写成确认
 - ❌ 自动调用 `challenger` 做二次漏报扫描
-- ❌ 编造七维评分、自动修改代码或在结尾主动邀约代改
+- ❌ 编造七维状态结论、自动修改代码或在结尾主动邀约代改
 - ❌ 自动通过 MCP 查询事件/记忆作为 OCR 背景

@@ -84,7 +84,7 @@
 可借鉴点：
 1. [触发词] design-review 的 description 显式声明"支持任意格式文档评审" → 本 skill 写清
    "SQL / 迁移脚本 / DDL 变更 / 加字段 / 改索引"，避免只写"数据库评审"导致漏触发
-2. [结构] code-review 把"维度定义 + 报告格式"放主文件、细则外置 reference.md
+2. [结构] code-review 把"维度定义 + **报告结构契约**"放主文件、完整模板与检查细则外置 reference.md（主文件只留指针）
    → 本 skill 照此拆：主文件放维度表与报告格式，checklist 放 reference.md
 3. [工作流] code-review 的"七维度 + 严重度三级（🔴🟡🟢）" → 本 skill 沿用严重度图例，
    维度改为：锁表风险 / 回滚可行性 / 数据一致性 / 索引影响 / 兼容性

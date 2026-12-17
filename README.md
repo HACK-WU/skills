@@ -139,7 +139,7 @@ flowchart TD
 
     subgraph QA["🧪 质量阶段"]
         direction LR
-        CRV["code-review<br/>代码评审"] --> CH["challenger<br/>二次质疑"] --> TP["test-planner<br/>测试验证"] --> AV["acceptance-verify<br/>功能/模块验收"]
+        CRV["code-review<br/>代码审查内核<br/>（定档与接力由 auto-review 编排）"] --> CH["challenger<br/>二次质疑"] --> TP["test-planner<br/>测试验证"] --> AV["acceptance-verify<br/>功能/模块验收"]
     end
 
     IR["📊 实现总结 · implementation-report<br/>记录最终效果与偏差"]
@@ -210,7 +210,7 @@ flowchart TD
 
 | 技能 | 作用 | 触发词 |
 |------|------|--------|
-| **[code-review](./skills/code-review/SKILL.md)** | 多语言多维度 Code Review，覆盖安全、性能、架构等七大维度；产出可审计的检查覆盖表，P0 修复可转 `plan-track` 台账跟踪；**前端改动（三重门通过、无阻塞项、有运行环境）自动按交接单接力 `frontend-walkthrough` 做定向走查**，走查的阻塞级发现回写合入结论 | "review 这个提交"、"code review" |
+| **[code-review](./skills/code-review/SKILL.md)** | **代码审查内核**：以语义一致性（意图 vs 实现，0.1~0.10）与问题归属判定（`阻塞 = 归属 ∈ {🟥,🟧} 且 🔴`）为核心；**审查深度由调用方档位决定，本 skill 不维护第二套阈值**；动态验证落 `$TMPDIR`、**工作树零写入**；报告「过程在前、结论在后」，只出可复核的分级问题清单。独立调用时自带最小闭环（全绿才质疑 / 修复清单 / 前端走查交接单） | "review 这个提交"、"code review" |
 | **[ocr-review](./skills/ocr-review/SKILL.md)** | 面向复杂改动的 OCR 补充审查编排：复杂度门禁（非复杂停下告知，不产生 OCR 调用）；按规模分档设置 token 硬预算、`effort`、`max-tools` 并按需开启 `--analysis`；复用 `open-code-review` 执行，不使用 `--preview`；对 OCR 评论逐条 challenge 核验（确认/不确定/误报）后按 `code-review` 格式输出，附原始结果路径与用量 | "ocr review"、"OCR 复审"、"复杂改动 review" |
 | **[debug](./skills/debug/SKILL.md)** | 系统化排错，运行时证据驱动的复现→假设→验证→定位→**方案**闭环；**默认不改代码**，产出根因 + 可执行解决方案（五要素）+ 多 Bug 分批实施建议（独立 commit + 独立验证判据），仅用户明确要求或低风险自决时落地；本地无法复现的线上 Bug 支持人工代执行的只读取证、证据固定（`.debug/`）与可选排查报告，并提供只读自查脚本；方案可交 code-change-impact 评影响面 | "排查这个 bug"、"debug 一下"、"线上 Bug 本地复现不了"、"给我修复方案先别改" |
 | **[challenger](./skills/challenger/SKILL.md)** | 质疑者，对代码变更/设计文档/分析报告进行二次质疑，代码支持三种策略、设计文档与报告复用设计质疑策略 | "质疑这个修复"、"质疑这个设计"、"二次审查" |

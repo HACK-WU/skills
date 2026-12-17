@@ -33,4 +33,4 @@ provider:
 ## 相关
 
 - 完整口径（触发四类、输出五条、闸门硬约束、与既有 skill 的分工）：`ui-to-ascii` skill 的「界面确认闸门」
-- 各流程内的挂点：`requirement-mining`（Step 3+4A 确认）、`design-craft`（阶段 2.4）、`debug`（Step 5 前置）、`code-review`（阶段 5 界面类额外检查）、`product-manager`（规则 13 / 14）、`ui-designer`（布局图闸门）
+- 各流程内的挂点：`requirement-mining`（Step 3+4A 确认）、`design-craft`（阶段 2.4）、`debug`（Step 5 前置）、`code-review`（§4.5 界面基线，两种运行形态都执行；细则在其 reference.md §15.5）、`product-manager`（规则 13 / 14）、`ui-designer`（布局图闸门）

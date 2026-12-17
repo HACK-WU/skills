@@ -177,8 +177,8 @@
 | 1 | {🔴 推断项} | 无画面 | 请提供 XX 页面截图 / 起服务复测 |
 
 ## 7. 建议下一步
-1. {潜在缺陷 P0/P1 项} → 先交 `debug` 定位根因（带复现步骤，不必重取证）→ `request-guard` → `code-review` 实施
-2. {体验优化 / 实现修复项} → 经 `request-guard` → `code-review` 实施
+1. {潜在缺陷 P0/P1 项} → 先交 `debug` 定位根因（带复现步骤，不必重取证）→ `request-guard` → 实施 → 改完经 `code-review` 复审
+2. {体验优化 / 实现修复项} → 经 `request-guard` → 实施 → `code-review` 复审
 3. {功能级缺失} → `product-manager` M3 推演
 4. {性能深入} → `performance-analysis`
 ```

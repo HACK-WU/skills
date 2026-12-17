@@ -484,7 +484,7 @@ description: 读取测试来源文档（需求 / 设计 / API 设计），生成
 | skill | 关系 |
 |-------|------|
 | expert-team | 测试落盘位置判断方式与其模块扫描的测试信息采集一致（扫描定位不假设固定路径 + 切面级标注 + 四态可执行性 + 测试不可运行跳过）；其 `06-测试.md` 记录了既有测试位置，本 skill 生成新测试计划时可引用避免重复判断 |
-| code-review | code-review 阶段 8 测试验证取用测试计划中的运行命令与可执行性标注；单测失败无法低成本修复时写入 known-failures |
+| code-review | code-review §六 仓库外动态验证取用测试计划中的运行命令与可执行性标注（脚本落 `$TMPDIR`、工作树零写入）；补写正式单测由本 skill 负责，code-review 不代写 |
 | api-testing | api-testing 执行 HTTP 接口测试；本 skill 的 API 模式生成契约测试计划，测试代码可交由其执行验证 |
 | code-survey | code-survey 是设计前的轻量代码调研；本 skill 在生成测试计划时按需做最小项目结构扫描（仅测试目录/框架），不做全量调研 |
 
