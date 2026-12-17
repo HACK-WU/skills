@@ -194,7 +194,7 @@ Step 0 环境检测 → Step 1 三层资产盘点 → Step 2 五维评估（2.1~
 
 | 冗余点 | 类型 | 判定 | 说明 |
 |--------|------|------|------|
-| memories/writing-pipeline-rule ↔ rules/writing-pipeline | memory 复述 rule | ✅ 有意（精炼复述，提注意力） | 复述保留了"写完必须 auto-review"核心约束 |
+| memories/writing-pipeline-rule ↔ rules/writing-pipeline | memory 复述 rule | ✅ 有意（精炼复述，提注意力） | 复述保留了"写完必须过 auto-review（T0 逐次 + 交付边界按档审）"核心约束 |
 | ... | ... | 🔴 有害 | 理由 |
 
 ## 工作流推演结果

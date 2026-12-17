@@ -509,7 +509,7 @@ description: 代码修改影响分析（通用），两种运行模式：**事�
 **选择 1：实施修复 / 补齐**
 - 默认取 `use_skill("debug")` 的解决方案（五要素 + `FIX-n` 批次），由用户 / 开发按批落地；debug 仅在 E1（用户明确要求）或 E2（低风险自决）时自行改代码
 - **例外**：改动单点、影响面封闭（无跨模块调用方）、且用户明确要求由本 skill 直接落地时，可实施；实施后仍须回本 skill 复检
-- 落地完成后自动进入 writing-pipeline（auto-review → 视复杂度触发 challenger）
+- 落地完成后自动进入 writing-pipeline（auto-review：T0 机械门禁 + 按档买证据，全绿结论才质疑）
 
 **选择 2：转 debug 取证**
 - 调用 `use_skill("debug")`，把待验证项（复现条件/插桩点/需确认的调用方）交给它取证
@@ -526,7 +526,7 @@ description: 代码修改影响分析（通用），两种运行模式：**事�
 
 **选择 5：进入实施**
 - 事前评估模式专用：影响面清单、复用盘点、接入节点图已交用户确认后，按清单实施
-- 实施前后的质量闭环走 `writing-pipeline`（`auto-review` → 视复杂度触发 `challenger`）；**完成后的沉淀**按 `rules/reuse-and-impact-gate.md` 闸门四执行
+- 实施前后的质量闭环走 `writing-pipeline`（`auto-review`：T0 机械门禁 + 按档买证据，全绿结论才质疑）；**完成后的沉淀**按 `rules/reuse-and-impact-gate.md` 闸门四执行
 
 ## 与 code-review 的分工（并列 · 双向指认）
 

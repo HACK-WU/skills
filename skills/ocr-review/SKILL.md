@@ -221,7 +221,7 @@ ocr review --audience agent --format json --output "$OUT" \
 | `open-code-review` | 提供 OCR CLI 调用、目标参数、PR 模式与失败排障约定；本 skill 覆盖其默认 `--analysis`、`--preview`、自动修复与报告步骤 |
 | `code-review` | 提供最终报告结构、`QN` 编号、归属/严重度/阻塞判定口径；本 skill 不替代其七维全量评审与评分 |
 | `challenger` | 本 skill 的 challenge 是逐条核验 OCR 评论，不自动调用 `challenger` 做漏报扫描；二次质疑需用户另行发起 |
-| `auto-review` | 文件写入后的自动审查闭环，与本 skill 不重复 |
+| `auto-review` | 写入后的质量闭环（T0 机械门禁逐次跑、语义审查在交付边界按档买证据），与本 skill 不重复。**本 skill 的复杂度门禁只决定是否调用 OCR，不参与 auto-review 的 T1–T3 定档**（两套阈值各自单源，避免一份改动两个答案） |
 
 ## 反模式
 

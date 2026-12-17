@@ -214,7 +214,7 @@ flowchart TD
 | **[ocr-review](./skills/ocr-review/SKILL.md)** | 面向复杂改动的 OCR 补充审查编排：复杂度门禁（非复杂停下告知，不产生 OCR 调用）；按规模分档设置 token 硬预算、`effort`、`max-tools` 并按需开启 `--analysis`；复用 `open-code-review` 执行，不使用 `--preview`；对 OCR 评论逐条 challenge 核验（确认/不确定/误报）后按 `code-review` 格式输出，附原始结果路径与用量 | "ocr review"、"OCR 复审"、"复杂改动 review" |
 | **[debug](./skills/debug/SKILL.md)** | 系统化排错，运行时证据驱动的复现→假设→验证→定位→**方案**闭环；**默认不改代码**，产出根因 + 可执行解决方案（五要素）+ 多 Bug 分批实施建议（独立 commit + 独立验证判据），仅用户明确要求或低风险自决时落地；本地无法复现的线上 Bug 支持人工代执行的只读取证、证据固定（`.debug/`）与可选排查报告，并提供只读自查脚本；方案可交 code-change-impact 评影响面 | "排查这个 bug"、"debug 一下"、"线上 Bug 本地复现不了"、"给我修复方案先别改" |
 | **[challenger](./skills/challenger/SKILL.md)** | 质疑者，对代码变更/设计文档/分析报告进行二次质疑，代码支持三种策略、设计文档与报告复用设计质疑策略 | "质疑这个修复"、"质疑这个设计"、"二次审查" |
-| **[auto-review](./skills/auto-review/SKILL.md)** | 文件写入后自动触发审查修复闭环，判断复杂场景并调用 challenger | "review 这个提交"、"code review" |
+| **[auto-review](./skills/auto-review/SKILL.md)** | 按风险买证据的审查闭环：T0 机械门禁（`scripts/mdgate.py`，0 LLM）每次写入即跑；语义审查在交付边界触发，按「错误代价 × 可逆性」定档 T1–T3 —— 独立视角取代自我续轮、全绿结论才 challenger、收敛判据定停 | "审一下这次改动"、`--review-now` |
 | **[test-planner](./skills/test-planner/SKILL.md)** | 自动生成结构化测试计划，支持需求文档/设计文档/API 设计三种来源模式 | "生成测试计划"、"从设计生成测试"、"API 契约测试" |
 | **[code-change-impact](./skills/code-change-impact/SKILL.md)** | 代码修改影响分析（通用），双模式：**事前评估**（改码/设计之前划影响面 + **复用盘点** + 公共件**接入节点图**，防止重复造轮子与漏改接入方）与**事后分析**（改动已存在时判意图是否达成、牵连哪些调用方、回归风险与测试建议）；按改动性质分流五类策略（缺陷修复/行为等价优化/能力新增/契约变更/数据与状态变更） | "分析 bug 影响"、"这次改动会影响谁"、"评估修复风险"、"改之前先看影响"、"改了这里要连带改什么" |
 | **[performance-analysis](./skills/performance-analysis/SKILL.md)** | 接口/请求链路性能专项分析：盘点现有证据（火焰图/APM/压测/慢查询）与代码，八层定位瓶颈；支持**双样本差分**（一快一慢两份数据，先变量对齐再 Δ 分解），量化收益上限与推荐指数；性能不佳时输出两条路建议（技术优化 + 产品侧调整：**退让型**牺牲部分功能换性能 / **改进型**修原设计缺陷实现体验与性能双升，均交 product-manager 分析），产出带目录索引、只画「卡在哪」的图（含 **gantt 关键路径**）、**第四/五章用文字树**（调用链 / 改前改后）表达、决策路径与优化建议不画图、每条建议带**推荐指数与预期效果**的面向开发/产品的报告 + 验证计划 | "性能分析"、"为什么这么慢"、"接口 RT 高"、"性能优化"、"出份性能报告"、"容量评估"、"两份数据对比"、"优化前后对比" |
@@ -315,7 +315,7 @@ curl -fsSL https://raw.githubusercontent.com/HACK-WU/skills/master/scripts/skill
 | 规则 | 作用 | 适用场景 |
 |------|------|----------|
 | **[gitnexus-mcp-rules](./rules/gitnexus-mcp-rules.md)** | GitNexus MCP 强制规则，指导工具选择和使用方式 | 使用 GitNexus MCP 时 |
-| **[writing-pipeline](./rules/writing-pipeline.md)** | 自动审查修复闭环，复杂场景调用 challenger 二次质疑 | 文档或代码编写完成后 |
+| **[writing-pipeline](./rules/writing-pipeline.md)** | 两层触发：写入后跑 T0 机械门禁（脚本），交付边界调 auto-review 做语义审查（定档 → 独立视角 → 修复 → 复验 → 收敛判据） | 文件写入后 / 交付收尾前 |
 | **[expert-solution-workflow](./rules/expert-solution-workflow.md)** | 资产复用工作流，区分"业务专家团（expert-lookup/team）"与"解决方案（solution-lookup/capture）"两类资产的本质区别与调用场景 | 遇到业务模块任务 / 具体技术问题时 |
 | **[proactive-extension](./rules/proactive-extension.md)** | 解决小问题后主动联想关联功能，主动补充优化而非等用户逐个提出 | 解决小问题/小需求后 |
 | **[temp-and-timeout](./rules/temp-and-timeout.md)** | 调试/验证用临时文件统一建在 workspace temp 目录且只增不删；耗时命令加 timeout 防挂起 | 调试/验证涉及临时文件、执行耗时命令时 |

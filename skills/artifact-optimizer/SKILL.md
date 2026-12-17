@@ -355,7 +355,7 @@ description: 对代码、设计文档、Skill 做系统化优化分析，按优�
   - 用户确认"换方案"：重新走 request-guard 验证新方案
   - 用户确认"跳过该优化点"：继续分析下一个 P0 优化点
 - **request-guard 拦截**：输出拦截原因，跳过该优化点，继续分析其他 P0 优化点
-- 修改完成后自动进入 auto-review
+- 修改完成后自动进入 auto-review（T0 机械门禁 + 交付边界按档买证据）
 
 **选择 2：发起 challenger 质疑**
 - 调用 `challenger` skill，对本次分析报告进行二次审查

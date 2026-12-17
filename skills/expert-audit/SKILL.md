@@ -29,7 +29,7 @@ description: 站在使用者视角审查 expert-team 产出的专家资产：零
 | expert-team | 生成资产并做**生成者自检**（R/CR 自查 + auto-review）；本 skill 是独立的**使用者视角事后验收**。内容级问题的重建/补全走 expert-team。项目全局资产 `PROJECT.md` 由 expert-team 维护，本 skill **默认不审查**，仅用户显式声明时审查 |
 | expert-lookup | 查找复用资产；契约层小范围内容修正走其"受限增量更新"。本 skill 报告中的契约层 P0/P1 修复路径多指向它 |
 | challenger | 通用对抗质疑，不了解专家资产结构；本 skill 是领域专项审查，内置资产结构与规则知识 |
-| auto-review | 写文件后的通用质量闭环；本 skill 审查的是**已落盘的存量资产**，不依赖写入动作触发 |
+| auto-review | 写入后的质量闭环（T0 机械门禁逐次跑、语义审查在交付边界按档买证据）；本 skill 审查的是**已落盘的存量资产**，不依赖写入动作触发 |
 
 ## 输入与范围
 
