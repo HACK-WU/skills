@@ -146,7 +146,7 @@ Step 0 环境检测 → Step 1 证据收集 → Step 2 五维评估 → Step 3 �
 | code-review / design-review | 评审具体产物；本 skill 评审产生这些产物的工作流机制 |
 | scenario-rehearsal（skill 模式） | 验证单个 skill 质量；本 skill 发现"某类场景无 skill 覆盖"后可建议对现有 skill 推演 |
 | loop-discovery | 学习沉淀维度发现缺口后，沉淀动作走 loop-discovery 路由 |
-| artifact-optimizer | 优化单个文件；本 skill 不下钻到单文件优化 |
+| code-optimizer | 优化存量代码；本 skill 不下钻到单文件优化 |
 
 ## 反模式
 

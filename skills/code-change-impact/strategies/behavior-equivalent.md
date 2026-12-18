@@ -45,5 +45,5 @@ description: 行为等价优化类影响策略。针对重构、性能优化、�
 | 不做 | 交给 |
 |------|------|
 | 瓶颈定位、火焰图/APM 分析、收益上限量化 | `performance-analysis`（本 skill 只判"这次优化有没有带坏别的"，不判"优化得值不值"） |
-| 优化方案设计与推荐 | `artifact-optimizer` / `performance-analysis` |
+| 优化方案设计与推荐 | `code-optimizer` / `performance-analysis` |
 | 等价性在并发/交互下的纸上推演 | `scenario-rehearsal` 的 `strategies/optimization.md` |

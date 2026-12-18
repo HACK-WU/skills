@@ -1,6 +1,6 @@
 ---
 name: content-simplifier
-description: 精简 skill / rules 文件内容：识别冗余、重复、过时内容，提升决策清晰度与上下文利用效率。触发："精简 skill"、"简化内容"、"压缩文件"、"清理冗余"、"文件过长"。系统优化分析走 artifact-optimizer，修改前质疑走 request-guard。
+description: 精简 skill / rules 文件内容：识别冗余、重复、过时内容，提升决策清晰度与上下文利用效率。触发："精简 skill"、"简化内容"、"压缩文件"、"清理冗余"、"文件过长"。代码优化分析走 code-optimizer，修改前质疑走 request-guard。
 ---
 
 # 内容精简指导

@@ -234,7 +234,7 @@ flowchart TD
 | **[review-panel](./skills/review-panel/SKILL.md)** | 启动多角色评审团进行方案评审 | "评审团评审"、"review panel" |
 | **[content-simplifier](./skills/content-simplifier/SKILL.md)** | 精简 skill 和 rules 文件内容，识别冗余，优化决策流程清晰度 | "精简skill"、"优化rules"、"清理冗余" |
 | **[skill-amplifier](./skills/skill-amplifier/SKILL.md)** | 执行模式增强器，将目标 skill 能力拆成多个评估维度交子 Agent 并行深调研，汇总后主 Agent 交叉复核再出结论 | "放大执行"、"拆维度并行审查"、"深度模式跑一遍" |
-| **[artifact-optimizer](./skills/artifact-optimizer/SKILL.md)** | 对代码、设计文档、Skill 文件进行系统化优化分析，根据用户意图调用对应的优化子流程 | "优化代码"、"优化设计文档"、"优化 skill" |
+| **[code-optimizer](./skills/code-optimizer/SKILL.md)** | 对存量代码做优化空间扫描（重复冗余/结构抽象/可读性/健壮性模式），发现锚定「位置→现状→更好形态」，只产建议不改文件 | "优化这段代码"、"有什么优化空间"、"怎么改进这段逻辑" |
 | **[harness-review](./skills/harness-review/SKILL.md)** | 对项目 AI 工作流配置做五维轻量体检，按证据状态阶梯评分（存在≠被用≠有效），零依赖纯 Markdown | "体检一下工作流"、"harness review"、"评估 AI 配置" |
 | **[ecosystem-review](./skills/ecosystem-review/SKILL.md)** | 评审技能生态（skills/rules/memories/agents）的整体一致性、冗余健康度、资产定位与触发链闭环，甄别"有意冗余"（提注意力）vs"有害重复/冲突" | "评审技能生态"、"体检技能体系"、"ecosystem review"、"三层一致性检查" |
 | **[expert-solution-workflow](./skills/expert-solution-workflow/SKILL.md)** | 资产复用工作流总门（前置路由）：区分「业务专家团」（领域地图，用时需读代码确认）与「解决方案」（场景菜谱，可直接照做）两类资产的本质差异；业务模块类问题 → expert-lookup，具体技术问题 → solution-lookup，沉淀时按可复现场景 → solution-capture、可复用模块 → expert-team 分流 | "有没有现成方案"、"查专家"、"沉淀一下"、"记录解决方案"、"建专家团" |

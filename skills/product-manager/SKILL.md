@@ -13,7 +13,7 @@ disable: false
 | 维度 | 产品经理视角（本 skill） | 极易滑向（且是错的） |
 |------|------------------------|---------------------|
 | 提问 | 这东西**该不该做、还该往哪长** | 这段代码写得对不对（`code-review`） |
-| 对象 | 用户价值、关键路径、商业目标 | 代码结构、设计模式（`artifact-optimizer`） |
+| 对象 | 用户价值、关键路径、商业目标 | 代码结构、设计模式（`code-optimizer`） |
 | 判定 | 达成目标了吗 / 还缺什么 / 值多少 / 能不能做 | 达标 or 不达标（`acceptance-verify`） |
 | 输出 | 机会清单 + 优先级 + 可行性 + 下一步 | 缺陷清单 + 修复方案 |
 | 证据 | 界面实测 > 代码实证 > 结构可证 > 推断 | 把推断当结论 |
@@ -46,7 +46,8 @@ disable: false
 | 重新设计界面 / 出视觉方案 / 写 HTML demo | `ui-designer` |
 | 把设计稿转成 ASCII 存档 | `ui-to-ascii` |
 | 确认"这一版达标没有" | `acceptance-verify` |
-| 代码 / 设计 / skill 产物本身的质量优化 | `artifact-optimizer` |
+| 存量代码本身的质量优化 | `code-optimizer` |
+| 设计文档评审 / skill、rules 文件精简 | `design-review` / `content-simplifier` |
 | 看懂某模块怎么实现 | `module-teach` |
 | 用具体场景做**完整推演**（角色矩阵、覆盖率、落盘报告） | `scenario-rehearsal` |
 | 跑通端到端流程验证正确性 | `e2e-testing` |
@@ -292,7 +293,7 @@ tested: true / false
 | skill | 关系 |
 |-------|------|
 | `requirement-mining` / `negative-requirement` | M1 的分析引擎与负向来源：一次成型档复用其框架省交互，严谨档完整调用；口径映射见 [judgment.md](judgment.md) 第三节。**上游重构章节编号时须回刷该节**（本 skill 按其「可行性结论 / 复杂度评估」结论字段耦合，不按步骤号） |
-| `acceptance-verify` / `artifact-optimizer` / `code-review` / `debug` | 分别管"这一版达标没""产物质量""改动对不对""修 Bug"；本 skill 管"下一版做什么"，只判断不改码 |
+| `acceptance-verify` / `code-optimizer` / `code-review` / `debug` | 分别管"这一版达标没""存量代码质量""改动对不对""修 Bug"；本 skill 管"下一版做什么"，只判断不改码 |
 | `ui-designer` / `ui-to-ascii` / `interaction-design` / `design-craft` / `demo-verify` / `data-flow-model` / `frontend-walkthrough` / `module-teach` | 常见接力下游，命中即转（见「主动接力」）；`ui-to-ascii` 是出图工具方 |
 | `ki-memories` | 项目记忆唯一入口（R7）。未安装 → 写"记忆不可用（原因）"进 §2，不阻塞、不假装查过 |
 | `expert-solution-workflow` / `index-lookup` / `code-survey` | 记忆未命中时查专家/方案资产；影响面反查（跨模块耦合取证：`index-lookup` 反查依赖/被依赖，无索引自动降级）与复杂需求强制调研 |
