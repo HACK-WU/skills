@@ -48,7 +48,7 @@ description: 给本地前端项目建「页面 ↔ 接口」双向索引（.fe-i
 | `backend-index` | **本地后端**的「模块 ↔ 目录/入口/依赖/数据表」（扫后端源码，模块级） | **本地前端**的「页面 ↔ 接口」（扫前端源码，页面级）。两者同族同根 `.fe-index/`：跨端 join（改后端接口 → 前端哪些页面）用后端 `index.md` 的「模块 → 挂载前缀」匹配本索引 `apis/*.md` 的接口路径，口径见 `backend-index/SKILL.md` 的「被其它 skill 集成」 |
 | GitNexus MCP（`impact` / `api_impact` / `context`） | 符号级影响面（需要 CLI + 已建索引） | **页面级**视角、零依赖、产物是人可读的落盘表 |
 | `code-survey` | 设计前一次性调研代码现状 | 一次性调研 → **可跨会话复用的落盘资产** |
-| `relation-lookup` / `strong-relation` | 人工沉淀的跨模块强关联记录 | 从源码**自动提取**的页面↔接口映射 |
+| `strong-relation` | 人工沉淀的跨模块强关联记录（查询走该 skill「查询强关联」目录直查） | 从源码**自动提取**的页面↔接口映射 |
 | `frontend-walkthrough` | 页面体验走查（点一遍看有什么问题） | 页面与接口的**静态对应关系** |
 | `frontend-api-guide` | 从 API 设计文档生成前端集成指南（设计 → 文档） | 从**已有代码**反推页面与接口关系 |
 
