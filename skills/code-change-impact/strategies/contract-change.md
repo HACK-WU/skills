@@ -47,4 +47,3 @@ description: 契约变更类影响策略。针对方法签名/返回值/异常/A
 |------|------|
 | 契约设计是否合理、抽象是否选错 | `design-review` / `code-review` |
 | 接口设计文档编写 | `api-design` |
-| 跨模块耦合关系的沉淀 | `strong-relation`（本 skill 只做本次改动的影响推理，不沉淀长期关系） |

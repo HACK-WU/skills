@@ -23,7 +23,7 @@
 - 字段：grep 字段名（注意解构 `const { remark }`、别名 `remark: r`、模板 `order.remark`）
 - store / 全局状态：grep store hook、`mapState`、selector 名
 - 事件 / 回调 / 消息：grep 事件名与订阅点
-- 跨模块强关联：`use_skill("strong-relation")`「查询强关联」目录直查 `关联关系/{模块}`（未接 ki 跳过，不阻塞）
+- 跨模块耦合：`use_skill("index-lookup")` 反查相关模块的依赖/被依赖关系（无索引跳过，不阻塞）
 
 **3）共享能力**
 - 判据：被改文件被 **≥2 处 import** → 共享组件 / hook / 工具 / 请求封装
