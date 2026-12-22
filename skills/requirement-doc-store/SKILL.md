@@ -259,6 +259,7 @@ req update {REQ-NNN} --docs set {路径1},{类型1};{路径2},{类型2}
 |------|--------------------|
 | 需求分析 | `requirement.md,requirement` |
 | 技术设计 | `design/DESIGN.md,design` |
+| 总体方案 | `design/BRIEF.md,design` |
 | 数据流/模型 | `design/data-flow.md,data_flow` |
 | 子需求拆分 | `sub-requirements/SR-XX-{名称}.md,requirement` |
 | 交付切片（砖头包） | `sub-requirements/{SR-XX}-{名称}/slice.md,slice` |
@@ -431,6 +432,7 @@ req delete {REQ-NNN} --force
     │   ├── users.md                # 用户模块 API
     │   └── orders.md               # 订单模块 API
     ├── design/
+    │   ├── BRIEF.md                # 总体方案（design-brief 产出，方向拍板稿）
     │   ├── DESIGN.md               # 技术设计文档
     │   ├── data-flow.md            # 数据流/数据模型
     │   ├── interaction-design.md   # 交互设计
@@ -480,6 +482,7 @@ security/
 | 子需求拆分（父文档） | requirement-mining 子需求拆分 | `parent-requirement.md` |
 | 子需求拆分（子需求） | requirement-mining 子需求拆分 | `sub-requirements/SR-XX-{名称}.md` |
 | 交付切片（砖头包 + 批次表） | delivery-slicing | `sub-requirements/{SR-XX}-{名称}/` + `sub-requirements/INDEX.md` |
+| 总体方案（给人拍板方向） | design-brief | `design/BRIEF.md` |
 | 技术设计 | design-craft | `design/DESIGN.md` |
 | 数据流/模型 | data-flow-model | `design/data-flow.md` |
 | 交互设计 | interaction-design | `design/interaction-design.md` |
@@ -593,6 +596,7 @@ req list --no-color
 
 | Skill | 优先级 | 集成类型 | 产出文档路径 |
 |-------|--------|----------|-------------|
+| design-brief | P1 | 写入型 | `design/BRIEF.md` |
 | design-craft | P0 | 写入型 | `design/DESIGN.md` + 子文档 |
 | data-flow-model | P0 | 写入型 | `design/data-flow.md` |
 | implementation-report | P0 | 写入型 | `report.md` |

@@ -127,7 +127,7 @@ flowchart TD
 
     subgraph DESIGN["✏️ 设计阶段"]
         direction LR
-        ID["interaction-design<br/>设计交互层"] --> UID["ui-designer<br/>UI 视觉设计"] --> WB["work-breakdown<br/>拆成独立切片"] --> DFM["data-flow-model<br/>数据建模 + 流图"] --> DC["design-craft<br/>技术设计"]
+        ID["interaction-design<br/>设计交互层"] --> UID["ui-designer<br/>UI 视觉设计"] --> WB["work-breakdown<br/>拆成独立切片"] --> DFM["data-flow-model<br/>数据建模 + 流图"] --> DB["design-brief<br/>总体方案（可选）"] --> DC["design-craft<br/>技术设计"]
     end
 
     SR["🎭 场景推演 · scenario-rehearsal<br/>模拟真实场景验证可行性"]
@@ -176,7 +176,7 @@ flowchart TD
 <a id="skills-index"></a>
 ## 🧩 技能一览
 
-67 个技能按用途分为 4 类。每个技能触发方式见对应 SKILL.md 的 frontmatter description。
+68 个技能按用途分为 4 类。每个技能触发方式见对应 SKILL.md 的 frontmatter description。
 
 ### 需求与设计
 
@@ -188,6 +188,7 @@ flowchart TD
 | **[ui-designer](./skills/ui-designer/SKILL.md)** | 设计界面视觉方案（页面结构、布局栅格、组件状态、配色、字体、响应式），先出 **ASCII 布局图定稿（demo 前置闸门）**，可按场景加载外部风格工具库（taste-skill / anthropics/skills），并编写零构建可运行的 HTML demo；可复用项目级视觉参考库（`ui-tools/design-reference/`），优先用已有组件库 + 主题 token，按参考重实现而非复制；**demo 确认后归档到需求目录 `demo/ui/{slug}/` 并登记确认版本、转为实施期只读基线** | "设计这个界面"、"页面怎么布局"、"写个 HTML demo" |
 | **[work-breakdown](./skills/work-breakdown/SKILL.md)** | 将需求拆分为完全独立的垂直切片工作项，每个切片贯穿所有层 | "拆成独立任务"、"怎么并行开发" |
 | **[data-flow-model](./skills/data-flow-model/SKILL.md)** | 构建 ER 图和数据流图，支持并发/分布式/实时流/批处理等场景分析 | "画 ER 图"、"数据怎么流"、"设计数据模型" |
+| **[design-brief](./skills/design-brief/SKILL.md)** | 产出**给人看的总体方案**（单份、选型级深度、≤2 次停顿）：背景目标、总体思路 + 架构一览图、关键选型与理由、分期、风险，供产品 / 其他开发者先拍板方向；确认后可接力 design-craft 做契约级详细设计（作为其阶段 0 成熟度输入） | "出个总体方案"、"先给大家看一版方案"、"方案评审前的方案" |
 | **[design-craft](./skills/design-craft/SKILL.md)** | 将需求描述转化为面向技术评审的设计文档，默认多文档结构；按**停顿三档**（快速 / 标准 / 严谨）决定问用户几次，不再逐阶段强制确认；涉及页面样式 / 布局时**先出 ASCII 布局图并经用户确认**（阶段 2.4）；落盘后跑 `designgate.py` **机械门禁**并把**语义评审交接给编排层**（不再自带"评审→自动改文档→再审"3 轮循环）；需求较大时按阶段 5.5 / 6 交付**模块划分 + 11 项骨架清单 + 实施计划**（细则拆到 `DELIVERY_PLAN.md`） | "写设计文档"、"帮我设计"、"dd" |
 | **[negative-requirement](./skills/negative-requirement/SKILL.md)** | 从正向需求出发分析负向场景，设计程序的检测、恢复和引导策略 | "错误处理"、"异常场景"、"边界情况" |
 | **[api-design](./skills/api-design/SKILL.md)** | 基于设计文档生成详细的 API 设计文档，含完整接口契约和错误码定义 | "设计 API"、"接口设计"、"api design" |

@@ -58,7 +58,7 @@ description: 为项目生成高质量 README 及子文档（README 作索引枢�
 - 用户明确表示只需要一个简单草稿 → 不走质量检查
 - 用户要的是前端 API 调用流程文档 → 使用 `frontend-api-guide`
 - 用户要的是 API 接口设计文档（接口契约/错误码）→ 使用 `api-design`
-- 用户要的是技术设计文档（方案/架构）→ 使用 `design-craft`
+- 用户要的是技术设计文档（方案/架构）→ 使用 `design-craft`（仅需先给人拍板方向的总体方案 → `design-brief`）
 - 用户要的是模块内部技术资产（契约层 + 实现层）→ 使用 `expert-team`
 
 ### 快速生成模式
