@@ -7,7 +7,7 @@
 id: {REQ-NNN}                # 落需求目录时由 req create 生成；无 `.requirements/` 配置时省略 id/tags 等 rds 字段
 feature: {功能名称}
 title: 总体方案 - {功能名称}
-state: 待评审                # 待评审 / 方向已确认 / 已转详细设计（字段名用 state，避开 requirement-doc-store 的 status 生命周期枚举）
+state: 待评审                # 待评审 / 方向已确认 / 已转详细设计 / 已确认即实施（简单需求不走 craft，确认方向后直接实施；字段名用 state，避开 requirement-doc-store 的 status 生命周期枚举）
 document_type: design
 date: {YYYY-MM-DD}
 author: AI

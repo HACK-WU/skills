@@ -3,7 +3,10 @@
 # Skills 安装器 — 基于 npx skills 管理本仓库的 AI Skills
 #
 # 管理目录: ~/.hackwu-skills/
-#   ├── skills/              # npx 安装的 skill（openclaw 映射 = cwd/skills/）
+#   ├── skills/              # 管理源读取位置（同步唯一来源；历史 = npx openclaw 落点）
+#   ├── .agents/skills/      # npx skills >= 1.10 的 openclaw 落点（映射从 "skills" 改为 ".agents/skills"）
+#   │                        #   落点漂移曾致 update 拉到新内容却同步旧快照（2026-12-22 事故），
+#   │                        #   现由 reconcile_manage_skills_dir 在每次 npx 写入后收敛对齐
 #   ├── skills-lock.json     # npx 生成的跟踪文件（update/remove/list 依据）
 #   └── targets.list         # 目标目录记录: <目标目录>[\t<仓库1> <仓库2> ...]
 #                            #   仓库列 = 该目标的来源意图（install 写入/合并），
@@ -51,7 +54,7 @@ REPOS=()
 
 # 脚本自身版本（自更新比较用）。格式固定为 YYYY-MM-DD[.N]：
 # 前缀定宽 → 字典序即版本序（LC_ALL=C 下比较，见 version_gt）
-SCRIPT_VERSION="2026-12-11.3"
+SCRIPT_VERSION="2026-12-22"
 
 # 自更新来源（要指向内网镜像就改这两行常量：主源 + 兜底镜像）
 SELF_URL_DEFAULT="https://raw.githubusercontent.com/HACK-WU/skills/master/scripts/skill-install.sh"
@@ -837,6 +840,65 @@ scope_count() {
 }
 
 # ============================================================
+# 对齐管理源落点漂移：skills/ 必须能读到 npx 实际写入的内容
+# 背景：npx skills >= 1.10 把 openclaw 的目录映射从 "skills" 改为
+#   ".agents/skills"；脚本同步恒从 $MANAGE_SKILLS_DIR 读，落点漂移会让
+#   update 拉到新内容却静默同步旧快照（2026-12-22 事故：design-brief
+#   进了 .agents/skills/ 与 lock，三个目标却全部没装上）。
+# 策略：以 .agents/skills/ 为 npx 写入侧，把 skills/ 对齐成可读它的镜像：
+#   - 内容一致的实体目录不动（兼容旧版 npx 直接写 skills/ 的情况）
+#   - 内容不一致 → 替换为符号链接 ../.agents/skills/<name>；但实体目录比
+#     alt 更新时不删（可能是旧版 npx 刚写入），保留并警告「需拍板」
+#   - 指向非规范路径的链接视为未对齐，重建
+#   - 悬空链接（npx remove 后残留）清理掉；ln 不可用的环境复制兜底
+# 每次 npx 写入（install/update/remove）后调用，同步前必须收敛。
+# ============================================================
+reconcile_manage_skills_dir() {
+    local alt="$MANAGE_DIR/.agents/skills"
+    local p name link_target rc
+    mkdir -p "$MANAGE_SKILLS_DIR"
+    # 清理悬空符号链接
+    for p in "$MANAGE_SKILLS_DIR"/*; do
+        [ -L "$p" ] || continue
+        [ -e "$p" ] || rm -f "$p"
+    done
+    [ -d "$alt" ] || return 0
+    for p in "$alt"/*/; do
+        [ -f "${p}SKILL.md" ] || continue
+        name="${p%/}"; name="${name##*/}"
+        if [ -L "$MANAGE_SKILLS_DIR/$name" ]; then
+            # 仅当链接指向规范路径才算已对齐；有效但指向别处同样重建
+            link_target="$(readlink "$MANAGE_SKILLS_DIR/$name" 2>/dev/null || true)"
+            [ "$link_target" = "../.agents/skills/$name" ] && continue
+            rm -f "$MANAGE_SKILLS_DIR/$name"
+        elif [ -d "$MANAGE_SKILLS_DIR/$name" ]; then
+            diff -rq "$p" "$MANAGE_SKILLS_DIR/$name" >/dev/null 2>&1
+            rc=$?
+            if [ "$rc" = "0" ]; then
+                continue   # 内容一致，不强制改链
+            elif [ "$rc" != "1" ]; then
+                warn "reconcile：$name 无法比对（diff 退出码 $rc），保留实体目录不动"
+                continue
+            fi
+            # 实体侧有**文件**比 alt 更新 → 可能是旧版 npx 刚写入的新内容，不删
+            #（限 -type f：目录自身 mtime 恒新，会误判全部保留）
+            if [ -n "$(find "$MANAGE_SKILLS_DIR/$name" -type f -newer "${p}SKILL.md" -print -quit 2>/dev/null)" ]; then
+                warn "reconcile：$name 在 skills/ 下比 .agents/skills/ 更新（可能是旧版 npx 写入），保留实体目录，改链需拍板"
+                continue
+            fi
+            warn "落点漂移：$name 在 skills/ 下是旧快照，npx 已写入 .agents/skills/，替换为链接"
+            rm -rf "${MANAGE_SKILLS_DIR:?}/$name"
+        fi
+        if ! ln -sfn "../.agents/skills/$name" "$MANAGE_SKILLS_DIR/$name" 2>/dev/null; then
+            # 无符号链接能力的环境（部分 Git Bash / 网络盘）→ 复制兜底
+            warn "reconcile：$name 无法建链接，改用复制兜底"
+            mkdir -p "$MANAGE_SKILLS_DIR/$name"
+            cp -r "${p}." "$MANAGE_SKILLS_DIR/$name/" 2>/dev/null || warn "reconcile：$name 复制兜底失败"
+        fi
+    done
+}
+
+# ============================================================
 # 同步：管理源 → 目标（增量同步，管理源是更新来源）
 # 只覆盖更新同名文件，不删除目标中管理源没有的文件（保护本地手动修改）
 # ============================================================
@@ -875,10 +937,12 @@ sync_to_target() {
     fi
 
     if [ "$has_rsync" = "1" ]; then
-        rsync -a "$MANAGE_SKILLS_DIR/" "$dest/"
+        # -L：解引用符号链接（池对齐后 skills/ 多为 ../.agents/skills/* 链接，
+        # 原样复制会让相对链接落进目标后悬空）
+        rsync -aL "$MANAGE_SKILLS_DIR/" "$dest/"
     else
-        # 降级 cp：直接覆盖复制（不先清空目标）
-        cp -r "$MANAGE_SKILLS_DIR/"* "$dest/" 2>/dev/null || true
+        # 降级 cp：直接覆盖复制（不先清空目标）；-rL 同样解引用
+        cp -rL "$MANAGE_SKILLS_DIR/"* "$dest/" 2>/dev/null || true
     fi
 }
 
@@ -949,8 +1013,10 @@ do_install_isolated() {
         (cd "$tmp" && npx skills "${npx_args[@]}") </dev/null || error "npx skills add 失败: $repo"
     done
 
+    # npx >= 1.10 的 openclaw 落点是 .agents/skills（旧版 = skills），两处都探
     src="$tmp/skills"
-    [ -d "$src" ] || error "隔离安装未产出 skills 目录: $src"
+    [ -d "$src" ] || src="$tmp/.agents/skills"
+    [ -d "$src" ] || error "隔离安装未产出 skills 目录（查 $tmp/skills 与 $tmp/.agents/skills）"
     installed="$(ls -1 "$src" 2>/dev/null)"
     [ -n "$installed" ] || error "隔离安装没有产出任何 skill（检查仓库与 -n 名称）"
 
@@ -1011,6 +1077,7 @@ do_install() {
 
         (cd "$MANAGE_DIR" && npx skills "${npx_args[@]}") </dev/null || error "npx skills add 失败: $repo"
     done
+    reconcile_manage_skills_dir
 
     echo ""
     # 圈定同步范围：只同步本次安装源（REPOS）的 skill
@@ -1261,6 +1328,7 @@ for(const s of Object.keys(out).sort()){
         [ -n "$NAME_FILTER" ] && warn "未在管理源中找到匹配的 skill：${NAME_FILTER}（可能未安装）"
         warn "管理源中没有可更新的 skill。"
     fi
+    reconcile_manage_skills_dir
 
     # 同步范围：
     #   显式指定 --repo / -n 时 = 该范围（对本次涉及的目标统一生效）
@@ -1403,9 +1471,13 @@ for(const n of process.env.STALE_NAMES.split(" ")){ delete d.skills[n]; }
 fs.writeFileSync(f, JSON.stringify(d, null, 2) + "\n");
 '
         for name in $stale; do
-            rm -rf "${MANAGE_SKILLS_DIR:?}/$name" 2>/dev/null || true
+            # 池已改为镜像形态：skills/ 下多为符号链接，rm -rf 只 unlink，
+            # 必须连 alt 写入侧一起清，否则随后的 reconcile 会把链接重建回来
+            rm -rf "${MANAGE_SKILLS_DIR:?}/$name" "${MANAGE_DIR:?}/.agents/skills/$name" 2>/dev/null || true
         done
     fi
+    # npx remove 可能删的是 .agents/skills/ 侧，skills/ 下的链接会变悬空 → 收敛
+    reconcile_manage_skills_dir
 
     echo ""
     info "同步删除到所有已记录目标..."

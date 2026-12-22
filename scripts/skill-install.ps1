@@ -2,7 +2,10 @@
 # Skills 安装器 — 基于 npx skills 管理本仓库的 AI Skills（PowerShell）
 #
 # 管理目录: $env:USERPROFILE\.hackwu-skills\
-#   ├── skills\              # npx 安装的 skill（openclaw 映射 = cwd\skills\）
+#   ├── skills\              # 管理源读取位置（同步唯一来源；历史 = npx openclaw 落点）
+#   ├── .agents\skills\      # npx skills >= 1.10 的 openclaw 落点（映射从 "skills" 改为 ".agents/skills"）
+#   │                        #   落点漂移曾致 update 拉到新内容却同步旧快照（2026-12-22 事故），
+#   │                        #   现由 Reconcile-ManageSkillsDir 在每次 npx 写入后收敛对齐
 #   ├── skills-lock.json     # npx 生成的跟踪文件（update/remove/list 依据）
 #   └── targets.list         # 目标目录记录: <目标目录>[\t<仓库1> <仓库2> ...]
 #                            #   仓库列 = 该目标的来源意图（install 写入/合并），
@@ -99,7 +102,7 @@ $TargetsFile = Join-Path $ManageDir "targets.list"
 $DefaultTargetsFile = Join-Path $HomeDir ".skill-targets"
 
 # 脚本自身版本（自更新比较用）。格式固定为 YYYY-MM-DD[.N]：前缀定宽 → 序数比较即版本序
-$ScriptVersion = "2026-12-11.3"
+$ScriptVersion = "2026-12-22"
 # 自更新来源（要指向内网镜像就改这两行常量：主源 + 兜底镜像）
 $SelfUrlDefault = "https://raw.githubusercontent.com/HACK-WU/skills/master/scripts/skill-install.ps1"
 $SelfUrlMirror = "https://cdn.jsdelivr.net/gh/HACK-WU/skills@master/scripts/skill-install.ps1"
@@ -860,6 +863,114 @@ function Set-SyncScope($RepoSpecs) {
 }
 
 # ============================================================
+# 对齐管理源落点漂移：skills\ 必须能读到 npx 实际写入的内容
+# 背景：npx skills >= 1.10 把 openclaw 的目录映射从 "skills" 改为
+#   ".agents/skills"；脚本同步恒从 $ManageSkillsDir 读，落点漂移会让
+#   update 拉到新内容却静默同步旧快照（2026-12-22 事故）。
+# 策略：以 .agents\skills\ 为 npx 写入侧，把 skills\ 对齐成能读到它的镜像：
+#   - 内容一致的实体目录不动（兼容旧版 npx 直接写 skills\ 的情况）
+#   - 内容不一致 → 替换为目录联接（Junction，无需管理员）；联接建不成或
+#     建后不可读（非 Windows 下 New-Item -ItemType Junction 可能静默无效）
+#     → 复制兜底；实体目录比 alt 更新时不删，保留并警告「需拍板」
+#   - 指向非规范路径的链接视为未对齐，重建
+#   - 悬空联接/链接（npx remove 后残留）清理掉
+# 每次 npx 写入（install/update/remove）后调用，同步前必须收敛。
+# ============================================================
+function Get-LinkAlive($item) {
+    # 按解析目标判链接存活。Test-Path 在 Linux provider 下对悬空链接可能返回
+    # True，不能作准；Target 属性需 PowerShell 7+，不可用时退回 Test-Path
+    #（Windows 原生 provider 对悬空联接返回 False，正确）
+    $targets = $item.Target
+    if ($targets) {
+        foreach ($t in @($targets)) {
+            if ($t -and (Test-Path $t)) { return $true }
+        }
+        return $false
+    }
+    return [bool](Test-Path $item.FullName)
+}
+
+function Test-DirTreeEqual($a, $b) {
+    # 双向比较两目录（文件名单 + 内容哈希）；任何一侧独有文件即不等
+    $fa = @(Get-ChildItem $a -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName.Substring($a.Length).TrimStart('\','/') })
+    $fb = @(Get-ChildItem $b -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName.Substring($b.Length).TrimStart('\','/') })
+    if (@(Compare-Object $fa $fb).Count -gt 0) { return $false }
+    foreach ($rel in $fa) {
+        $ha = (Get-FileHash (Join-Path $a $rel) -Algorithm SHA256 -ErrorAction SilentlyContinue).Hash
+        $hb = (Get-FileHash (Join-Path $b $rel) -Algorithm SHA256 -ErrorAction SilentlyContinue).Hash
+        if ($ha -ne $hb) { return $false }
+    }
+    return $true
+}
+
+function Reconcile-ManageSkillsDir {
+    $alt = Join-Path $ManageDir ".agents\skills"
+    if (-not (Test-Path $ManageSkillsDir)) { New-Item -ItemType Directory -Path $ManageSkillsDir -Force | Out-Null }
+
+    # 清理悬空链接（按解析目标判存活，不依赖 Test-Path）
+    Get-ChildItem $ManageSkillsDir -Force -ErrorAction SilentlyContinue | Where-Object {
+        ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -and -not (Get-LinkAlive $_)
+    } | ForEach-Object { $_.Delete() }
+
+    if (-not (Test-Path $alt)) { return }
+
+    Get-ChildItem $alt -Directory -ErrorAction SilentlyContinue | Where-Object {
+        Test-Path (Join-Path $_.FullName "SKILL.md")
+    } | ForEach-Object {
+        $name = $_.Name
+        $altDir = $_.FullName
+        $p = Join-Path $ManageSkillsDir $name
+        $item = Get-Item $p -Force -ErrorAction SilentlyContinue
+        if ($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            # 仅当链接指向规范 alt 路径才算已对齐；指向别处（含旧绝对路径）重建。
+            # 注意：链式方法调用嵌在括号表达式里时 PowerShell 解析器会误吞引号
+            #（实测 `$x -eq (Get-Item $w).FullName.TrimEnd(...)` 报字符串未终止），
+            # 凡带括号内方法链一律先落局部变量再比较
+            $tgt = $null
+            try { $tgt = $item.Target } catch { }
+            $want = $null
+            $wantItem = Get-Item (Join-Path $alt $name) -ErrorAction SilentlyContinue
+            if ($wantItem) { $want = $wantItem.FullName }
+            $tgtFirst = $null
+            if ($tgt) { $tgtFirst = @($tgt)[0] }
+            $normWant = ""
+            if ($want) { $normWant = $want.TrimEnd('\', '/') }
+            $normTgt = ""
+            if ($tgtFirst) { $normTgt = $tgtFirst.TrimEnd('\', '/') }
+            if ((Get-LinkAlive $item) -and $normTgt -and ($normTgt -eq $normWant)) { return }
+            $item.Delete()
+        } elseif ($item -and $item.PSIsContainer) {
+            # 实体目录：内容一致则不动（旧版 npx 直接写 skills\ 的情形）
+            if (Test-DirTreeEqual $altDir $p) { return }
+            # 实体侧有文件比 alt 更新 → 可能是旧版 npx 刚写入的新内容，不删
+            $altRef = (Get-Item (Join-Path $altDir "SKILL.md")).LastWriteTime
+            $newer = @(Get-ChildItem $p -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $altRef })
+            if ($newer.Count -gt 0) {
+                Write-Warn "reconcile：$name 在 skills\ 下比 .agents\skills\ 更新（可能是旧版 npx 写入），保留实体目录，改链需拍板"
+                return
+            }
+            Write-Warn "落点漂移：$name 在 skills\ 下是旧快照，npx 已写入 .agents\skills\，替换为联接"
+            Remove-Item $p -Recurse -Force -ErrorAction SilentlyContinue
+        } elseif ($item) {
+            Remove-Item $p -Force -ErrorAction SilentlyContinue   # 普通文件占位，替换
+        }
+        # 建联接 → 验证可读 → 失败复制兜底（非 Windows 下 Junction 可能静默无效，
+        # New-Item 不抛错，必须以"SKILL.md 可读"为准）
+        $made = $false
+        foreach ($kind in @("Junction", "SymbolicLink")) {
+            try { New-Item -ItemType $kind -Path $p -Target $altDir -ErrorAction Stop | Out-Null } catch { }
+            if ((Test-Path (Join-Path $p "SKILL.md")) -and (Get-Item (Join-Path $p "SKILL.md") -ErrorAction SilentlyContinue)) { $made = $true; break }
+            Remove-Item $p -Recurse -Force -ErrorAction SilentlyContinue   # 清掉无效残留再试下一种
+        }
+        if (-not $made) {
+            New-Item -ItemType Directory -Path $p -Force | Out-Null
+            Copy-Item -Path (Join-Path $alt "$name\*") -Destination $p -Recurse -Force -ErrorAction SilentlyContinue
+            if (-not (Test-Path (Join-Path $p "SKILL.md"))) { Write-Warn "reconcile：$name 联接与复制均失败，需人工处理" }
+        }
+    }
+}
+
+# ============================================================
 # 同步：管理源 → 目标（增量同步）
 # 只覆盖更新同名文件，不删除目标中管理源没有的文件（保护本地手动修改）
 # ============================================================
@@ -949,7 +1060,8 @@ function Do-InstallIsolated {
         }
 
         $src = Join-Path $tmp "skills"
-        if (-not (Test-Path $src)) { Write-Err "隔离安装未产出 skills 目录: $src" }
+        if (-not (Test-Path $src)) { $src = Join-Path $tmp ".agents\skills" }
+        if (-not (Test-Path $src)) { Write-Err "隔离安装未产出 skills 目录（查 $tmp\skills 与 $tmp\.agents\skills）" }
         $installed = @(Get-ChildItem $src -Directory -ErrorAction SilentlyContinue)
         if ($installed.Count -eq 0) { Write-Err "隔离安装没有产出任何 skill（检查仓库与 -NameFilter）" }
 
@@ -1019,6 +1131,7 @@ function Do-Install {
     } finally {
         Pop-Location
     }
+    Reconcile-ManageSkillsDir
 
     Write-Host ""
     # 圈定同步范围：只同步本次安装源（-Repo）的 skill
@@ -1283,6 +1396,7 @@ for(const s of Object.keys(out).sort()){
         if ($NameList.Count -gt 0) { Write-Warn "未在管理源中找到匹配的 skill：$($NameList -join ', ')" }
         Write-Warn "管理源中没有可更新的 skill。"
     }
+    Reconcile-ManageSkillsDir
 
     # 同步范围：
     #   显式指定 -Repo / -NameFilter 时 = 该范围（对本次涉及的目标统一生效）
@@ -1424,9 +1538,14 @@ fs.writeFileSync(f, JSON.stringify(d, null, 2) + '\n');
 '@
         Remove-Item Env:LOCK_FILE, Env:STALE_NAMES -ErrorAction SilentlyContinue
         foreach ($name in $staleNames) {
+            # 池已改为镜像形态：skills\ 下多为联接，删skills\侧只 unlink，
+            # 必须连 .agents\skills\ 写入侧一起清，否则随后的 Reconcile 会重建回来
             Remove-Item -Path (Join-Path $ManageSkillsDir $name) -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-Item -Path (Join-Path $ManageDir ".agents\skills\$name") -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
+    # npx remove 可能删的是 .agents\skills\ 侧，skills\ 下的链接会变悬空 → 收敛
+    Reconcile-ManageSkillsDir
 
     Write-Host ""
     Write-Info "同步删除到所有已记录目标..."
