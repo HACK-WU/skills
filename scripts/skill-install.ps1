@@ -879,11 +879,18 @@ function Set-SyncScope($RepoSpecs) {
 function Get-LinkAlive($item) {
     # 按解析目标判链接存活。Test-Path 在 Linux provider 下对悬空链接可能返回
     # True，不能作准；Target 属性需 PowerShell 7+，不可用时退回 Test-Path
-    #（Windows 原生 provider 对悬空联接返回 False，正确）
+    #（Windows 原生 provider 对悬空联接返回 False，正确）。
+    # 相对 target 必须以链接所在目录为基准解析（裸 Test-Path 按 cwd 判，
+    # 会把 bash 侧建的相对链接误判悬空）
     $targets = $item.Target
     if ($targets) {
+        $parent = $item.DirectoryName
+        if (-not $parent) { $parent = Split-Path -Parent $item.FullName }   # Linux provider 下 DirectoryName 可能为 null
         foreach ($t in @($targets)) {
-            if ($t -and (Test-Path $t)) { return $true }
+            if (-not $t) { continue }
+            $probe = $t
+            if (-not [IO.Path]::IsPathRooted($t)) { $probe = Join-Path $parent $t }
+            if (Test-Path $probe) { return $true }
         }
         return $false
     }
@@ -922,22 +929,27 @@ function Reconcile-ManageSkillsDir {
         $p = Join-Path $ManageSkillsDir $name
         $item = Get-Item $p -Force -ErrorAction SilentlyContinue
         if ($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-            # 仅当链接指向规范 alt 路径才算已对齐；指向别处（含旧绝对路径）重建。
+            # 链接解析到规范 alt 路径才算已对齐（比较解析后的绝对路径，
+            # 相对/绝对形态等价——bash 建相对、ps1 建绝对，字面比较会让
+            # 两端互删对方合法链接反复重建）。
             # 注意：链式方法调用嵌在括号表达式里时 PowerShell 解析器会误吞引号
             #（实测 `$x -eq (Get-Item $w).FullName.TrimEnd(...)` 报字符串未终止），
             # 凡带括号内方法链一律先落局部变量再比较
             $tgt = $null
             try { $tgt = $item.Target } catch { }
-            $want = $null
-            $wantItem = Get-Item (Join-Path $alt $name) -ErrorAction SilentlyContinue
-            if ($wantItem) { $want = $wantItem.FullName }
             $tgtFirst = $null
             if ($tgt) { $tgtFirst = @($tgt)[0] }
+            $resolved = ""
+            if ($tgtFirst) {
+                $probe = $tgtFirst
+                # 链接恒位于 $ManageSkillsDir 下，相对 target 以它为基准解析
+                if (-not [IO.Path]::IsPathRooted($probe)) { $probe = Join-Path $ManageSkillsDir $probe }
+                try { $resolved = [IO.Path]::GetFullPath($probe).TrimEnd('\', '/') } catch { $resolved = "" }
+            }
             $normWant = ""
-            if ($want) { $normWant = $want.TrimEnd('\', '/') }
-            $normTgt = ""
-            if ($tgtFirst) { $normTgt = $tgtFirst.TrimEnd('\', '/') }
-            if ((Get-LinkAlive $item) -and $normTgt -and ($normTgt -eq $normWant)) { return }
+            $wantItem = Get-Item (Join-Path $alt $name) -ErrorAction SilentlyContinue
+            if ($wantItem) { $normWant = $wantItem.FullName.TrimEnd('\', '/') }
+            if ($resolved -and (Get-LinkAlive $item) -and ($resolved -eq $normWant)) { return }
             $item.Delete()
         } elseif ($item -and $item.PSIsContainer) {
             # 实体目录：内容一致则不动（旧版 npx 直接写 skills\ 的情形）

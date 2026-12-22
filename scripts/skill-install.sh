@@ -855,7 +855,7 @@ scope_count() {
 # ============================================================
 reconcile_manage_skills_dir() {
     local alt="$MANAGE_DIR/.agents/skills"
-    local p name link_target rc
+    local p name link_target want rc
     mkdir -p "$MANAGE_SKILLS_DIR"
     # 清理悬空符号链接
     for p in "$MANAGE_SKILLS_DIR"/*; do
@@ -867,13 +867,20 @@ reconcile_manage_skills_dir() {
         [ -f "${p}SKILL.md" ] || continue
         name="${p%/}"; name="${name##*/}"
         if [ -L "$MANAGE_SKILLS_DIR/$name" ]; then
-            # 仅当链接指向规范路径才算已对齐；有效但指向别处同样重建
-            link_target="$(readlink "$MANAGE_SKILLS_DIR/$name" 2>/dev/null || true)"
-            [ "$link_target" = "../.agents/skills/$name" ] && continue
+            # 链接解析到规范 alt 路径才算已对齐（按解析后的绝对路径比较，
+            # 相对/绝对形态等价——bash 建相对、ps1 建绝对，字面比较会让
+            # 两端互删对方合法链接反复重建）；悬空或指向别处 → 重建
+            link_target="$(readlink -f "$MANAGE_SKILLS_DIR/$name" 2>/dev/null || true)"
+            want="$(readlink -f "$alt/$name" 2>/dev/null || true)"
+            if [ -n "$link_target" ] && [ "$link_target" = "$want" ]; then
+                continue
+            fi
             rm -f "$MANAGE_SKILLS_DIR/$name"
         elif [ -d "$MANAGE_SKILLS_DIR/$name" ]; then
-            diff -rq "$p" "$MANAGE_SKILLS_DIR/$name" >/dev/null 2>&1
-            rc=$?
+            # 必须 `|| rc=$?` 捕获：set -e 下裸 `diff` 返回 1 会当场中断脚本，
+            # rc 分支与改链逻辑全部变死代码（二审 🔴 实证）
+            rc=0
+            diff -rq "$p" "$MANAGE_SKILLS_DIR/$name" >/dev/null 2>&1 || rc=$?
             if [ "$rc" = "0" ]; then
                 continue   # 内容一致，不强制改链
             elif [ "$rc" != "1" ]; then
