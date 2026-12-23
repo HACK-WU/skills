@@ -43,8 +43,8 @@ def main_repo(git_repo):
     git_repo.write("rules/r1.md", "# rule\n")
     git_repo.git("add", "rules")
     git_repo.git("commit", "-qm", "add rules")
-    # ignored 物料（模拟 AGENTS.md / 索引目录）
-    (p / ".gitignore").write_text("/AGENTS.md\n.web-index/\n__pycache__/\n", encoding="utf-8")
+    # ignored 物料（模拟 AGENTS.md / 索引目录；软链接续规则不能带尾斜杠，否则不忽略同名软链）
+    (p / ".gitignore").write_text("/AGENTS.md\n.web-index\n__pycache__/\n", encoding="utf-8")
     (p / "AGENTS.md").write_text("当前项目禁止使用 kisearch\n", encoding="utf-8")
     (p / ".web-index").mkdir()
     (p / ".web-index" / "site.md").write_text("idx\n", encoding="utf-8")
