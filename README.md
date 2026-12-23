@@ -385,6 +385,7 @@ tests/        # skills/ 下脚本的单元测试（一脚本一子目录；pytho
 | [QoderAI/better-harness](https://github.com/QoderAI/better-harness) | 审查与改进 AI 编码工作流的工具，本项目的 loop-discovery / harness-review 及证据状态纪律借鉴自此 |
 | [zhaoxuya520/reverse-skill](https://github.com/zhaoxuya520/reverse-skill) | 网络安全技能路由包，AI 自动路由 APK/二进制/前端 JS/CTF/渗透等约 25 种逆向与安全场景，按需自举工具链（jadx/Frida/IDA/BurpSuite）并沉淀实战经验库，内置授权范围确认机制，仅用于授权渗透测试与安全研究 |
 | [K-Dense-AI/scientific-agent-skills](https://github.com/K-Dense-AI/scientific-agent-skills) | 面向科研的即用型 Agent Skills 库（163+ 技能），覆盖生物信息/基因组、化学与药物发现、蛋白质组、临床证据、神经科学、机器学习、材料/物理、工程仿真、数据分析可视化、实验室自动化、多组学、蛋白质工程、科学交流、科学数据库（100+ 库）、基础设施、研究方法与规划、法规标准等；兼容 Cursor/Claude Code/Codex/Antigravity 等开放 Agent Skills 标准 |
+| [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) | "偷懒的资深开发者"提示词：先读懂改动范围，再按"是否必要 → 复用现有 → 标准库/平台 → 已有依赖 → 一行 → 最小实现"阶梯写出最小完整改动，且永不裁剪校验、错误处理、安全与无障碍；支持 lite/full/ultra 三档强度，附带 diff 审查、全仓审计、`shortcut:` 技术债清单与任务到 PR 命令，可通过插件或 `AGENTS.md` 接入 Claude Code / Codex / CodeBuddy 等 20+ 智能体 |
 
 > 如果你有好的技能项目，欢迎提 PR 添加到这里。
 

@@ -521,6 +521,8 @@ design-craft → ... → design-to-code → code-implement → implementation-re
   - 已解决 TODO：Y 个（待人工确认：Z 个）
   - 契约验证：✅ 一致 / ⚠️ 存在偏差
 
+未验证：{本次跳过或未检查的部分，如「未跑集成测试」「调用方 B 的行为未实测」；无则写「无」}（对齐 `auto-review` 收口「结论性质 / 影响面」字段，非其「未校验（缺工具）」档）
+
 🚀 后续行动选择
 1. 📋 归档实现结果（implementation-report）
 2. 🧪 编写测试（test-planner）
