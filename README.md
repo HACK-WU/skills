@@ -4,7 +4,7 @@
 
 一套面向软件工程全流程的 AI Agent 技能集。从需求挖掘到技术设计，从代码评审到交互设计，覆盖"想清楚 → 设计好 → 写对代码"的完整链路。
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE) [![Skills](https://img.shields.io/badge/skills-67-4fc3f7)](./skills) [![Rules](https://img.shields.io/badge/rules-9-9575cd)](./rules) [![req CLI](https://img.shields.io/badge/req%20CLI-0.2.0--beta-81c784)](./scripts)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE) [![Skills](https://img.shields.io/badge/skills-69-4fc3f7)](./skills) [![Rules](https://img.shields.io/badge/rules-9-9575cd)](./rules) [![req CLI](https://img.shields.io/badge/req%20CLI-0.2.0--beta-81c784)](./scripts)
 
 </div>
 
@@ -176,7 +176,7 @@ flowchart TD
 <a id="skills-index"></a>
 ## 🧩 技能一览
 
-68 个技能按用途分为 4 类。每个技能触发方式见对应 SKILL.md 的 frontmatter description。
+69 个技能按用途分为 4 类。每个技能触发方式见对应 SKILL.md 的 frontmatter description。
 
 ### 需求与设计
 
@@ -194,6 +194,7 @@ flowchart TD
 | **[api-design](./skills/api-design/SKILL.md)** | 基于设计文档生成详细的 API 设计文档，含完整接口契约和错误码定义 | "设计 API"、"接口设计"、"api design" |
 | **[frontend-api-guide](./skills/frontend-api-guide/SKILL.md)** | 将 API 设计转化为前端可直接编码的调用流程文档，含 UI 映射和错误处理速查 | "生成前端 API 文档"、"API 调用流程" |
 | **[demo-verify](./skills/demo-verify/SKILL.md)** | 针对设计中的风险点构建验证原型，确认可行后再投入开发（复杂需求自动触发） | "先做个 demo 验证"、"试试看" |
+| **[reframe](./skills/reframe/SKILL.md)** | 反锚定的方案重生成：把现有实现从思考输入中剥离，按透镜清单（删除层/原生层/数据侧/时机/问题重框/推翻重来）强制发散 ≥3 条结构异质路线，再拉回真实约束（可行性四档+复杂度四维+影响面）评估换路值不值，输出新路线 vs 维持修补对照表。debug/perf 方案同质或根因在结构层时自动转接（介入信号 SSOT 在本 skill）；只出方案不改码 | "另辟蹊径"、"换个思路"、"跳出框框重新想"、"重新设计会怎么做" |
 | **[design-review](./skills/design-review/SKILL.md)** | 设计文档评审的**语义内核**：结构齐备 / 命名 / 接口名交叉引用（存在性，不比对签名文本）/ DAG 成环 / 链接可达等机械项交 `scripts/designgate.py`（基线运行时解析 `design-craft/SUB_TEMPLATE.md`，不再手工同步快照），LLM 只管信息密度、技术挑战、体验与跨文档一致性；分**被编排 / 独立**两种形态，不再自动改文档 | "评审设计"、"review 设计文档" |
 | **[scenario-rehearsal](./skills/scenario-rehearsal/SKILL.md)** | 模拟真实使用场景推演，支持设计文档（验证设计点可行性）、需求文档（验证需求完整性/一致性/验收可达）与 Skill（验证触发准确性等质量维度）三种模式 | "推演一下这个设计"、"推演一下这个需求"、"推演一下这个 skill" |
 | **[request-guard](./skills/request-guard/SKILL.md)** | 在用户突然提出修改请求时快速检查合理性，防止被突发奇想带着跑 | "改一下"、"改成"、"优化一下" |

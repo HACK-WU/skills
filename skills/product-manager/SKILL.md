@@ -149,6 +149,7 @@ disable: false
 | 需求已定，要总体方案（选型 + 关键机制级、单份、轻量）。**分流判据（此处唯一维护）**：简单需求——整体复杂度低且不触契约面 → 本方案即轻量设计，用户确认方向后转实施（确认范围 → request-guard，PM 不自动改码），不再走 craft；复杂/触契约面 → 确认后接 `design-craft` | `design-brief` | 自动跑完 |
 | 需求已定要**契约级**技术设计（接口签名/文件路径/数据模型；需契约级产物，或复杂度中~高/触契约面） | `design-craft` | 自动跑完 |
 | 数据复杂（模型说不清、流向多义） | `data-flow-model` | 自动跑完 |
+| 方案候选同质（判据 SSOT 见 `reframe`「介入信号」节，此处不复述）或用户要"另辟蹊径" | `reframe` | 自动跑完 |
 | 含未验证的技术风险 | `demo-verify` | 自动跑完 |
 | 拿不到画面需真实点击/加载性能，或怀疑"看着没坏其实会坏" | `frontend-walkthrough` | 自动跑完 |
 | 要读懂某模块实现才能继续判断 | `module-teach` | 自动跑完 |
@@ -295,7 +296,7 @@ tested: true / false
 |-------|------|
 | `requirement-mining` / `negative-requirement` | M1 的分析引擎与负向来源：一次成型档复用其框架省交互，严谨档完整调用；口径映射见 [judgment.md](judgment.md) 第三节。**上游重构章节编号时须回刷该节**（本 skill 按其「可行性结论 / 复杂度评估」结论字段耦合，不按步骤号） |
 | `acceptance-verify` / `code-optimizer` / `code-review` / `debug` | 分别管"这一版达标没""存量代码质量""改动对不对""修 Bug"；本 skill 管"下一版做什么"，只判断不改码 |
-| `ui-designer` / `ui-to-ascii` / `interaction-design` / `design-brief` / `design-craft` / `demo-verify` / `data-flow-model` / `frontend-walkthrough` / `module-teach` | 常见接力下游，命中即转（见「主动接力」）；`ui-to-ascii` 是出图工具方 |
+| `ui-designer` / `ui-to-ascii` / `interaction-design` / `design-brief` / `design-craft` / `demo-verify` / `data-flow-model` / `frontend-walkthrough` / `module-teach` / `reframe` | 常见接力下游，命中即转（见「主动接力」）；`ui-to-ascii` 是出图工具方 |
 | `ki-memories` | 项目记忆唯一入口（R7）。未安装 → 写"记忆不可用（原因）"进 §2，不阻塞、不假装查过 |
 | `expert-solution-workflow` / `index-lookup` / `code-survey` | 记忆未命中时查专家/方案资产；影响面反查（跨模块耦合取证：`index-lookup` 反查依赖/被依赖，无索引自动降级）与复杂需求强制调研 |
 | `rules/reuse-and-impact-gate.md` | 常驻闸门：R11/R17 与 §3.0.1、§3.4 接入图按其口径产出 |
