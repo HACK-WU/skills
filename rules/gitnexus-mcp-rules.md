@@ -57,7 +57,7 @@ updatedAt: 2026-08-10T00:00:00.000Z
 
 ### 场景 → 工具映射（gitnexus-guide 融合）
 
-以下为 **gitnexus-guide** 场景映射与操作流程，先据此判断任务类型、再选工具。任何任务**先读 `gitnexus://repo/{name}/context`**（代码库总览 + 索引新鲜度检查）；若提示索引过期，先跑 `node .gitnexus/run.cjs analyze` 再继续。
+以下为 **gitnexus-guide** 场景映射与操作流程，先据此判断任务类型、再选工具。任何任务**先读 `gitnexus://repo/{name}/context`**（代码库总览 + 索引新鲜度检查）；若发现索引过期，**免确认按 `gitnexus-index` skill Step 1「被动入口」处置**（runner 限制、副作用护栏与失败降级口径单源在该 skill），不询问用户、不带着旧索引继续查询。
 
 | 任务 | 入口工具/流程 |
 |------|--------------|

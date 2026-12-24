@@ -17,7 +17,7 @@ Index a repository (full analysis)
 | `--embeddings [limit]` | 启用向量嵌入（默认关）；`[limit]` 覆盖 50000 节点安全上限，`0` 禁用上限 |
 | `--drop-embeddings` | 重建时丢弃已有向量（默认不带 `--embeddings` 的 analyze 保留已有向量） |
 | `--skills` | 从检测到的社区生成仓库专属 skill 文件 |
-| `--skip-agents-md` | 跳过更新 AGENTS.md / CLAUDE.md 的 gitnexus 区块 |
+| `--skip-agents-md` | 跳过更新 AGENTS.md / CLAUDE.md 的 gitnexus 区块（只挡这两类文件，不挡 `.claude/skills/gitnexus/` 注入；被动刷新要用 `--index-only`） |
 | `--pdg` | 构建控制流图/PDG 基座（BasicBlock 节点 + CFG 边，opt-in） |
 | `--default-branch <branch>` | 回归对比示例的 base_ref；回退 .gitnexusrc → origin/HEAD → main |
 | `--branch <name>` | 钉住工作树到独立 per-branch 索引槽（多分支索引） |
@@ -79,7 +79,7 @@ gitnexus group contracts my-platform
 
 ## 性能建议
 
-- 大型仓库：`--skip-embeddings` 或 `--embeddings 0` 自定义上限
+- 大型仓库：不加 `--embeddings` 即不生成向量（默认关）；`--embeddings [limit]` 的 `[limit]` 覆盖 50000 节点上限，`0` 禁用上限
 - 增加并行：`--workers 8`（等价 `GITNEXUS_WORKER_POOL_SIZE=8`）
 - 限制文件：`GITNEXUS_MAX_FILE_SIZE` 设跳过阈值；配 `.gitnexusignore`
 - 无 C++ 工具链：`GITNEXUS_SKIP_OPTIONAL_GRAMMARS=1` 跳过可选语法树编译
