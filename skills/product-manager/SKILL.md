@@ -43,7 +43,7 @@ disable: false
 
 | 用户其实想要 | 该用 |
 |-------------|------|
-| 重新设计界面 / 出视觉方案 / 写 HTML demo | `ui-designer` |
+| 重新设计界面 / 出视觉方案 / 写 HTML demo / 把 demo 落地到前端 | `ui-designer`（落地边界与复用/假数据约束见其「🚚 落地」节） |
 | 把设计稿转成 ASCII 存档 | `ui-to-ascii` |
 | 确认"这一版达标没有" | `acceptance-verify` |
 | 存量代码本身的质量优化 | `code-optimizer` |

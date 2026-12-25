@@ -271,7 +271,7 @@ function importKb(path: string, opts?: Options): Result;
 
 ## 八、通用评审规则（降级模式）
 
-当文档为自由格式时，使用以下通用规则替代 design-craft 基线：
+当文档为自由格式时，使用以下通用规则替代 design-craft 基线。**BRIEF 形态（`SKILL.md` 阶段 0 子口径）下，本表契约完备性类条目同样标 N/A 不报缺陷**：结构检查「缺少接口/数据模型定义」、内容检查「接口定义缺少参数或返回值」「数据模型缺少字段含义」——缺失是 BRIEF 深度红线所致，判据入口以此处与阶段 0 为准，不各判各的。
 
 ### 结构检查
 
@@ -304,7 +304,7 @@ function importKb(path: string, opts?: Options): Result;
 ━━━━━━━━━━━━━━━━
 
 文档：<文件名/目录>
-格式：design-craft / 自由格式
+格式：design-craft / 自由格式 / 自由格式（BRIEF 形态，契约完备性类密度项 N/A，见 SKILL.md 阶段 0）
 评审时间：YYYY-MM-DD
 
 ━━━ 🔴 阻断（必须修复） ━━━
